@@ -1,8 +1,8 @@
 # AgentForge
 
-**An agent-ready project workbench.** Turn a plain-language goal into a project plan, run a repeatable health check, and give an AI assistant a safe set of high-level project tools.
+**AgentForge v0.3.0 — Intelligent Engineering Workflows.** Turn a plain-language goal into a project plan, run a repeatable health check, and give an AI assistant a safe set of high-level project tools.
 
-AgentForge is a starter repo for a developer tool, not an autonomous code-writing promise. Its first release focuses on project discovery, transparent checks, and an MCP plugin surface. The AI client supplies the reasoning; AgentForge supplies dependable project context and commands.
+AgentForge is a local-first engineering workbench. It provides project discovery, a static code graph, durable project memory, categorized workflows, verification plans, and approval-gated patch application. The connected AI host supplies model reasoning, delegates role cards when it supports agents, executes approved work, and gathers results; AgentForge provides the evidence, tools, and orchestration contract.
 
 ## What it does
 
@@ -162,7 +162,7 @@ By default, `.env`, `.env.*`, `.git/**`, `.agentforge/**`, and `secrets/**` are 
 
 Run `python benchmarks/index_graph.py --files 1000` for a synthetic cold/warm index comparison. On the maintainer's Windows 11 machine with Python 3.15.3, one local run indexed 1,000 files in 0.873 seconds cold and reused all 1,000 in 0.154 seconds warm. These are sample measurements from one machine, not a cross-platform guarantee.
 
-`.github/workflows/release.yml` builds distributions and publishes when a `v*` tag is pushed. Before using it, configure the PyPI trusted publisher for the actual GitHub owner/repository and workflow name `release.yml`, then push a tag matching the package version. This checkout currently has no Git remote or published release configured.
+`.github/workflows/release.yml` builds distributions and publishes when a `v*` tag is pushed. Before a release, configure the PyPI trusted publisher for the GitHub owner/repository and workflow name `release.yml`, then push a tag matching the package version. The v0.3.0 source and plugin metadata are synchronized; this change does not publish a release.
 
 ## The “agentic brain” idea
 
@@ -170,14 +170,14 @@ Use a short feedback loop: **understand → plan → confirm → act → verify 
 
 ### Suggested roadmap
 
-1. Add a guarded patch/apply workflow that enforces protected paths and required approval.
-2. Add framework-aware route and test mapping to the static graph.
-3. Add check adapters for Java, .NET, Ruby, Docker, and Terraform.
-4. Add optional read-only database schema adapters.
+1. Add framework-aware route and test mapping to the static graph.
+2. Add measured routing and impact evaluations across large monorepos.
+3. Add host-specific adapters only where a supported delegation API can return role results safely.
+4. Add scheduled project audits behind explicit local scheduling and command policies.
 
 ## Safety model
 
-Inspection does not edit project source. `check`, `review`, `verify`, and `prepare` append compact history records; graph queries update the local SQLite index unless `--no-update` is used. The CLI `init`, `plan --out`, and approved `apply` commands write files. `verify --run` and approved patch application execute verification commands, which can run project code. The MCP server exposes only scoped patch application, requires approval, and confines it to the configured project root. Graph database and history writes stay under `.agentforge/`.
+Inspection does not edit project source. `check`, `review`, `verify`, and `prepare` append compact history records; graph queries update the local SQLite index unless `--no-update` is used. The CLI `init`, `plan --out`, and approved `apply` commands write files. `verify --run` and approved patch application execute verification commands, which can run project code. MCP project tools confine paths to the configured project root; patch application requires approval and blocks protected paths unless policy and the per-call security override both allow it. Graph database and history writes stay under `.agentforge/`.
 
 ## Development
 

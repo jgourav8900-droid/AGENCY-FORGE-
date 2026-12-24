@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentforge-workbench"
-version = "0.1.0"
-description = "High-level project inspection and planning tools for AI agents"
+version = "0.3.0"
+description = "Local-first intelligent engineering workflows for AI coding hosts"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

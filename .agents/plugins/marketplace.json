@@ -13,8 +13,8 @@
       },
       "interface": {
         "displayName": "AgentForge",
-        "shortDescription": "Local project graph, checks, skills, and guarded changes",
-        "longDescription": "Use AgentForge's local MCP tools for repository inspection, code graph and Git impact, task preparation, role workflows, read-only database inspection, writing review, and explicitly approved patch application.",
+        "shortDescription": "Local engineering workflows",
+        "longDescription": "Prepare evidence-based coding tasks, route categorized specialist skills and role plans, inspect code and Git impact, search project memory, and apply approved patches with verification and rollback.",
         "developerName": "Gourav Jain"
       }
     }

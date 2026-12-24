@@ -1,11 +1,27 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agentforge-chatgpt",
-  "version": "0.1.0",
-  "description": "Local-first developer workbench with code graph, Git impact, verification, searchable memory, 59 categorized skills, and approved patch workflows.",
+  "version": "0.3.0",
+  "description": "Local-first intelligent engineering workflows with code graph, Git impact, searchable memory, 59 categorized skills, and gated patch verification.",
+  "author": {
+    "name": "Gourav Jain"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/jgourav8900-droid/AGENCY-FORGE-",
   "extensions": {
     "com.openai": {
-      "requires_local_executor": true
+      "interface": {
+        "displayName": "AgentForge",
+        "shortDescription": "Local engineering workflows",
+        "longDescription": "Prepare evidence-based coding tasks, route categorized specialist skills and role plans, inspect code and Git impact, search project memory, and apply approved patches with verification and rollback. A connected AI host performs model reasoning and any agent delegation.",
+        "developerName": "Gourav Jain",
+        "category": "Developer Tools",
+        "defaultPrompt": [
+          "Prepare a task plan for this project.",
+          "Review my current Git changes and estimate their impact.",
+          "Inspect this project and suggest focused verification checks."
+        ]
+      }
     }
   }
 }
