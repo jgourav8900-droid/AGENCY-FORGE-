@@ -1,0 +1,64 @@
+from pathlib import Path
+import subprocess
+
+from agentforge.applyflow import apply_patch
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+
+def _init(root: Path) -> None:
+    _git(root, "init")
+    _git(root, "config", "user.name", "Test User")
+    _git(root, "config", "user.email", "test@example.invalid")
+
+
+def test_apply_requires_approval_and_blocks_protected_paths(tmp_path: Path) -> None:
+    _init(tmp_path)
+    target = tmp_path / "README.md"
+    target.write_text("before\n", encoding="utf-8")
+    policy = tmp_path / ".agentforge" / "policy.toml"
+    policy.parent.mkdir()
+    policy.write_text('[policy]\nprotected_paths = ["README.md"]\n', encoding="utf-8")
+    patch = tmp_path / "change.diff"
+    patch.write_text("--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-before\n+after\n", encoding="utf-8")
+    approval = apply_patch(tmp_path, patch)
+    blocked = apply_patch(tmp_path, patch, approved=True)
+    assert approval["status"] == "approval_required"
+    assert blocked["status"] == "blocked_protected_path"
+    assert target.read_text(encoding="utf-8") == "before\n"
+
+
+def test_apply_runs_verification_and_keeps_passing_patch(tmp_path: Path) -> None:
+    _init(tmp_path)
+    patch = tmp_path / "change.diff"
+    patch.write_text("--- /dev/null\n+++ b/README.md\n@@ -0,0 +1 @@\n+ready\n", encoding="utf-8")
+    result = apply_patch(tmp_path, patch, approved=True)
+    assert result["status"] == "applied"
+    assert (tmp_path / "README.md").read_text(encoding="utf-8") == "ready\n"
+
+
+def test_apply_rolls_back_when_verification_fails(tmp_path: Path) -> None:
+    _init(tmp_path)
+    (tmp_path / "pyproject.toml").write_text("[project]\nname='fixture'\n", encoding="utf-8")
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_ok.py").write_text("def test_ok():\n    assert True\n", encoding="utf-8")
+    patch = tmp_path / "broken.diff"
+    patch.write_text("--- /dev/null\n+++ b/broken.py\n@@ -0,0 +1 @@\n+def broken(:\n", encoding="utf-8")
+    result = apply_patch(tmp_path, patch, approved=True)
+    assert result["status"] == "rolled_back"
+    assert not (tmp_path / "broken.py").exists()
+
+
+def test_patch_path_escape_is_rejected(tmp_path: Path) -> None:
+    _init(tmp_path)
+    patch = tmp_path / "escape.diff"
+    patch.write_text("--- /dev/null\n+++ b/../outside.txt\n@@ -0,0 +1 @@\n+x\n", encoding="utf-8")
+    try:
+        apply_patch(tmp_path, patch, approved=True)
+    except ValueError as exc:
+        assert "Unsafe patch path" in str(exc)
+    else:
+        raise AssertionError("path traversal should be rejected")

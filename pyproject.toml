@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentforge-workbench"
+version = "0.1.0"
+description = "High-level project inspection and planning tools for AI agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "AgentForge contributors" }]
+dependencies = ["tomli>=2; python_version < '3.11'"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.0,<3"]
+codegraph = ["tree-sitter-language-pack>=1.14,<2"]
+postgres = ["psycopg[binary]>=3.2,<4"]
+dev = ["pytest>=8", "mcp>=2.0,<3", "tree-sitter-language-pack>=1.14,<2"]
+
+[project.scripts]
+agentforge = "agentforge.cli:main"
+agentforge-mcp = "agentforge.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+agentforge = ["builtin_skills/*/SKILL.md", "builtin_agents/*.md"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

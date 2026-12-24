@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+dist/
+build/
+*.egg-info/
+.env
+.agentforge/graph.db
+.agentforge/graph.db-shm
+.agentforge/graph.db-wal
+.agentforge/history/
