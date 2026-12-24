@@ -38,11 +38,18 @@ def inspect_project(root: str | Path) -> dict[str, Any]:
         raise ValueError(f"Project directory does not exist: {path}")
     files = project_files(path)
     names = {p.name for p in files}
+    lowercase_names = {name.lower() for name in names}
+    suffixes = {p.suffix.lower() for p in files}
     markers = {
         "Python": bool(names & {"pyproject.toml", "requirements.txt", "setup.py"}),
         "Node.js": bool(names & {"package.json"}),
         "Rust": bool(names & {"Cargo.toml"}),
         "Go": bool(names & {"go.mod"}),
+        "Java": bool(lowercase_names & {"pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"}),
+        ".NET": any(name.endswith((".sln", ".slnx", ".csproj", ".fsproj", ".vbproj")) for name in lowercase_names),
+        "Ruby": bool(lowercase_names & {"gemfile", "rakefile"}) or ".gemspec" in suffixes,
+        "Docker": bool(lowercase_names & {"dockerfile", "compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"}),
+        "Terraform": ".tf" in suffixes,
         "Git": (path / ".git").exists(),
     }
     languages = [name for name, present in markers.items() if present and name != "Git"]
@@ -114,6 +121,13 @@ def verification_plan(root: str | Path) -> dict[str, Any]:
     overview = inspect_project(path)
     commands: list[dict[str, Any]] = []
     tech = set(overview["technologies"])
+    files = project_files(path)
+    lowercase_names = {item.name.lower() for item in files}
+
+    def local_wrapper(name: str) -> bool:
+        candidate = path / name
+        return candidate.is_file() and not candidate.is_symlink() and candidate.resolve().is_relative_to(path)
+
     if "Python" in tech:
         commands.append({"label": "Compile Python sources", "command": ["python", "-m", "compileall", "-q", "-x", COMPILE_EXCLUDES, "."]})
         if any(p.name.lower() in {"test", "tests", "spec", "specs"} for p in path.iterdir()):
@@ -145,6 +159,41 @@ def verification_plan(root: str | Path) -> dict[str, Any]:
         commands.extend([
             {"label": "Run Go tests", "command": ["go", "test", "./..."]},
             {"label": "Vet Go code", "command": ["go", "vet", "./..."]},
+        ])
+    if "Java" in tech:
+        if "pom.xml" in lowercase_names:
+            if local_wrapper("mvnw.cmd") and os.name == "nt":
+                maven = ["cmd", "/c", "mvnw.cmd"]
+            elif local_wrapper("mvnw"):
+                maven = ["./mvnw"]
+            else:
+                maven = ["mvn"]
+            commands.append({"label": "Run Maven tests", "command": [*maven, "test"]})
+        if lowercase_names & {"build.gradle", "build.gradle.kts"}:
+            if local_wrapper("gradlew.bat") and os.name == "nt":
+                gradle = ["cmd", "/c", "gradlew.bat"]
+            elif local_wrapper("gradlew"):
+                gradle = ["./gradlew"]
+            else:
+                gradle = ["gradle"]
+            commands.append({"label": "Run Gradle tests", "command": [*gradle, "test"]})
+    if ".NET" in tech:
+        commands.append({"label": "Run .NET tests", "command": ["dotnet", "test"]})
+    if "Ruby" in tech:
+        if "rakefile" in lowercase_names:
+            runner = ["bundle", "exec", "rake", "test"] if "gemfile" in lowercase_names else ["rake", "test"]
+            commands.append({"label": "Run Ruby tests", "command": runner})
+        elif "gemfile" in lowercase_names and any(p.name.lower() == ".rspec" for p in path.iterdir()):
+            commands.append({"label": "Run Ruby RSpec tests", "command": ["bundle", "exec", "rspec"]})
+    compose_file = next((name for name in ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml") if name in lowercase_names), None)
+    if "Docker" in tech and compose_file:
+        commands.append({"label": "Validate Docker Compose configuration", "command": ["docker", "compose", "-f", compose_file, "config", "--quiet"]})
+    if "Docker" in tech and "dockerfile" in lowercase_names:
+        commands.append({"label": "Check Dockerfile build configuration", "command": ["docker", "build", "--check", "."], "prerequisite": "Requires a Docker version with BuildKit build checks enabled."})
+    if "Terraform" in tech:
+        commands.extend([
+            {"label": "Check Terraform formatting", "command": ["terraform", "fmt", "-check", "-recursive"]},
+            {"label": "Validate Terraform configuration", "command": ["terraform", "validate", "-no-color"], "prerequisite": "Run terraform init first if providers or modules have not been initialized."},
         ])
     policy_result = check_commands(path, commands)
     return {

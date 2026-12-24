@@ -95,6 +95,19 @@ def test_verification_plan_suggests_commands_without_running(tmp_path: Path) -> 
     ]
 
 
+def test_inspect_and_verification_cover_additional_ecosystems(tmp_path: Path) -> None:
+    for filename in ("pom.xml", "build.gradle", "Demo.csproj", "Gemfile", "Rakefile", "Dockerfile", "compose.yaml", "main.tf"):
+        (tmp_path / filename).write_text("", encoding="utf-8")
+
+    overview = inspect_project(tmp_path)
+    plan = verification_plan(tmp_path)
+    labels = {item["label"] for item in plan["commands"]}
+
+    assert {"Java", ".NET", "Ruby", "Docker", "Terraform"} <= set(overview["technologies"])
+    assert {"Run Maven tests", "Run Gradle tests", "Run .NET tests", "Run Ruby tests", "Validate Docker Compose configuration", "Check Dockerfile build configuration", "Check Terraform formatting", "Validate Terraform configuration"} <= labels
+    assert plan["executed"] is False
+
+
 def test_run_verification_executes_only_explicit_plan(tmp_path: Path, monkeypatch) -> None:
     (tmp_path / "go.mod").write_text("module example\n", encoding="utf-8")
     calls = []
