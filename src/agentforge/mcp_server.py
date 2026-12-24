@@ -198,8 +198,8 @@ def review_writing(path: str, root: str = ".", propose_rewrite: bool = False) ->
 
 
 @mcp.tool()
-def apply_patch(patch_file: str, approved: bool, root: str = ".") -> str:
-    """Apply a unified patch inside the project only after explicit approval and policy checks; verify and roll back on failure."""
+def apply_patch(patch_file: str, approved: bool, root: str = ".", security_override: bool = False) -> str:
+    """Apply a scoped patch after approval; protected paths need policy enablement plus security_override=true."""
     safe = Path(_safe_root(root))
     patch = Path(patch_file)
     if not patch.is_absolute():
@@ -207,7 +207,7 @@ def apply_patch(patch_file: str, approved: bool, root: str = ".") -> str:
     patch = patch.resolve()
     if not patch.is_relative_to(safe):
         raise ValueError("Patch file must stay inside the configured project root.")
-    return to_json(_apply_patch(safe, patch, approved))
+    return to_json(_apply_patch(safe, patch, approved, security_override))
 
 
 @mcp.tool()

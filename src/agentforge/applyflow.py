@@ -49,7 +49,7 @@ def _git_apply(root: Path, patch: Path, check: bool) -> None:
         raise ValueError(result.stderr.strip() or "git apply rejected the patch.")
 
 
-def apply_patch(root: str | Path, patch_file: str | Path, approved: bool = False) -> dict[str, Any]:
+def apply_patch(root: str | Path, patch_file: str | Path, approved: bool = False, security_override: bool = False) -> dict[str, Any]:
     project = Path(root).resolve()
     if not project.is_dir():
         raise ValueError(f"Project directory does not exist: {project}")
@@ -60,8 +60,10 @@ def apply_patch(root: str | Path, patch_file: str | Path, approved: bool = False
     policy = load_policy(project)
     if policy["require_approval"] and not approved:
         return {"status": "approval_required", "applied": False, "policy_file": policy["path"], "message": "Policy requires the explicit --approve flag before applying changes."}
+    if security_override and not policy["allow_security_override"]:
+        return {"status": "security_override_denied", "applied": False, "policy_file": policy["path"], "message": "Security override is disabled by policy. Set allow_security_override = true, then explicitly pass --security-override."}
     targets = _patch_targets(content)
-    protected = [path for path in targets if any(fnmatch.fnmatchcase(path, pattern) for pattern in policy["protected_paths"])]
+    protected = [] if security_override else [path for path in targets if any(fnmatch.fnmatchcase(path, pattern) for pattern in policy["protected_paths"])]
     if protected:
         record(project, "apply", "blocked_protected_path", {"file_count": len(protected)})
         return {"status": "blocked_protected_path", "applied": False, "protected_paths": protected, "message": "Patch touches a path protected by policy."}

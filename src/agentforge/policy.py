@@ -7,7 +7,8 @@ from typing import Any
 
 def load_policy(root: str | Path) -> dict[str, Any]:
     path = Path(root).resolve() / ".agentforge" / "policy.toml"
-    default = {"allowed_commands": [], "protected_paths": [".env", ".env.*", ".git/**", ".agentforge/**", "secrets/**"], "required_checks": [], "require_approval": True, "allow_database_writes": False}
+    protected_defaults = [".env", ".env.*", ".git/**", ".agentforge/**", "secrets/**"]
+    default = {"allowed_commands": [], "protected_paths": protected_defaults.copy(), "required_checks": [], "require_approval": True, "allow_database_writes": False, "allow_security_override": False}
     if not path.exists():
         return {"path": str(path), "configured": False, **default}
     if not path.resolve().is_relative_to(Path(root).resolve()):
@@ -34,6 +35,11 @@ def load_policy(root: str | Path) -> dict[str, Any]:
         raise ValueError("policy.require_approval must be true or false.")
     if "allow_database_writes" in policy and not isinstance(policy["allow_database_writes"], bool):
         raise ValueError("policy.allow_database_writes must be true or false.")
+    if "allow_security_override" in policy and not isinstance(policy["allow_security_override"], bool):
+        raise ValueError("policy.allow_security_override must be true or false.")
+    configured_paths = policy.get("protected_paths", [])
+    effective_paths = list(dict.fromkeys(protected_defaults + configured_paths))
+    policy = {**policy, "protected_paths": effective_paths}
     return {"path": str(path), "configured": True, **default, **policy}
 
 

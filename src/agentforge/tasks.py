@@ -1,7 +1,6 @@
 """Single-call task context packet assembled from local project evidence."""
 from __future__ import annotations
 import hashlib
-import re
 from pathlib import Path
 from typing import Any
 from .core import check_project, draft_plan, inspect_project, project_files, verification_plan
@@ -11,6 +10,7 @@ from .skills import list_agent_profiles, list_skills
 from .policy import check_commands
 from .workflows import plan_agent_workflow
 from .memory import search_memories
+from .matching import normalize_terms
 
 SKILL_HINTS = {
     "test-driven development": {"test", "tdd", "regression", "coverage"},
@@ -27,11 +27,11 @@ SKILL_HINTS = {
 
 
 def _rank(items: list[dict[str, Any]], goal: str) -> list[dict[str, Any]]:
-    words = {w.lower() for w in re.findall(r"[a-zA-Z0-9_]+", goal) if len(w) > 2}
+    words = {word for word in normalize_terms(goal) if len(word) > 2}
     ranked = []
     for item in items:
         text = " ".join(str(item.get(k, "")) for k in ("name", "description", "category", "id")).lower()
-        hits = set(words.intersection(set(re.findall(r"[a-z0-9_]+", text))))
+        hits = words.intersection(normalize_terms(text))
         for label, hints in SKILL_HINTS.items():
             if item.get("name", "").lower() == label and words.intersection(hints):
                 hits.update(words.intersection(hints))

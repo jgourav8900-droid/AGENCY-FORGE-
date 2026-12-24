@@ -1,8 +1,26 @@
 from pathlib import Path
+import pytest
 
 from agentforge.codegraph import build_python_graph, find_callers, build_code_graph
 from agentforge.graph_index import load_graph, search_symbols, impact_analysis
 from agentforge.tasks import prepare_task
+
+
+def test_graph_index_rejects_database_symlink(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    external = tmp_path / "external.db"
+    project.mkdir()
+    data = project / ".agentforge"
+    data.mkdir()
+    external.write_bytes(b"external database sentinel")
+    try:
+        (data / "graph.db").symlink_to(external)
+    except OSError as exc:
+        pytest.skip(f"Symlink creation is unavailable: {exc}")
+
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        load_graph(project)
+    assert external.read_bytes() == b"external database sentinel"
 
 
 def test_prepare_task_reuses_file_inventory_for_checks_and_planning(tmp_path: Path, monkeypatch) -> None:

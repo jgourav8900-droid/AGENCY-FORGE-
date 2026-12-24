@@ -12,6 +12,8 @@ def test_mcp_stdio_tool_and_prompt_roundtrip(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text("def check():\n    return True\n\ndef run():\n    return check()\n", encoding="utf-8")
     env = os.environ.copy()
     env["AGENTFORGE_ROOT"] = str(tmp_path)
+    source = str(Path(__file__).resolve().parents[1] / "src")
+    env["PYTHONPATH"] = source + os.pathsep + env.get("PYTHONPATH", "")
     server = StdioServerParameters(
         command=sys.executable,
         args=["-m", "agentforge.mcp_server"],

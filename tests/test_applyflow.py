@@ -35,6 +35,25 @@ def test_default_policy_protects_sensitive_paths(tmp_path: Path) -> None:
     policy = load_policy(tmp_path)
 
     assert {".env", ".env.*", ".git/**", ".agentforge/**", "secrets/**"} <= set(policy["protected_paths"])
+    assert policy["allow_security_override"] is False
+
+
+def test_default_protected_paths_need_policy_and_per_patch_security_override(tmp_path: Path) -> None:
+    _init(tmp_path)
+    patch = tmp_path / "env.diff"
+    patch.write_text("--- /dev/null\n+++ b/.env\n@@ -0,0 +1 @@\n+TOKEN=example\n", encoding="utf-8")
+
+    blocked = apply_patch(tmp_path, patch, approved=True)
+    denied = apply_patch(tmp_path, patch, approved=True, security_override=True)
+    assert blocked["status"] == "blocked_protected_path"
+    assert denied["status"] == "security_override_denied"
+
+    policy_file = tmp_path / ".agentforge" / "policy.toml"
+    policy_file.parent.mkdir(exist_ok=True)
+    policy_file.write_text('[policy]\nprotected_paths = []\nallow_security_override = true\n', encoding="utf-8")
+    assert ".env" in load_policy(tmp_path)["protected_paths"]
+    assert apply_patch(tmp_path, patch, approved=True)["status"] == "blocked_protected_path"
+    assert apply_patch(tmp_path, patch, approved=True, security_override=True)["status"] == "applied"
 
 
 def test_apply_runs_verification_and_keeps_passing_patch(tmp_path: Path) -> None:

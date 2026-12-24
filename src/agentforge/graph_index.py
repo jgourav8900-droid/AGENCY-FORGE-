@@ -12,19 +12,40 @@ from .codegraph import LANGUAGE_BY_EXTENSION, parse_code_file
 from .core import project_files
 
 
-def _db_path(root: Path) -> Path:
-    base = root / ".agentforge"
-    base.mkdir(parents=True, exist_ok=True)
+def _is_link(path: Path) -> bool:
+    is_junction = getattr(path, "is_junction", None)
+    return path.is_symlink() or bool(is_junction and is_junction())
+
+
+def _db_path(root: Path, *, create: bool = True) -> Path:
+    project = root.resolve()
+    base = project / ".agentforge"
+    if _is_link(base):
+        raise ValueError("AgentForge data directory must not be a symlink.")
+    if create:
+        base.mkdir(parents=True, exist_ok=True)
+    elif not base.exists():
+        return base / "graph.db"
+    if not base.is_dir():
+        raise ValueError("AgentForge data path must be a directory.")
     resolved = base.resolve()
-    if not resolved.is_relative_to(root.resolve()):
+    if not resolved.is_relative_to(project):
         raise ValueError("AgentForge data directory must remain inside the project root.")
     target = resolved / "graph.db"
-    if target.exists() and not target.resolve().is_relative_to(root.resolve()):
+    if _is_link(target):
+        raise ValueError("Graph database must not be a symlink.")
+    if target.exists() and not target.resolve().is_relative_to(project):
         raise ValueError("Graph database must remain inside the project root.")
+    for suffix in ("-wal", "-shm", "-journal"):
+        if _is_link(Path(str(target) + suffix)):
+            raise ValueError("Graph database sidecar files must not be symlinks.")
     return target
 
 
 def _connect(path: Path) -> sqlite3.Connection:
+    expected = _db_path(path.parent.parent)
+    if path != expected:
+        raise ValueError("Graph database path does not match the project-local index path.")
     db = sqlite3.connect(path, timeout=10)
     db.execute("PRAGMA busy_timeout=10000")
     db.execute("CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, digest TEXT NOT NULL, data TEXT NOT NULL)")
@@ -84,7 +105,7 @@ def load_graph(root: str | Path, update: bool = True) -> dict[str, Any]:
     if update:
         status = index_graph(project)
     else:
-        path = project / ".agentforge" / "graph.db"
+        path = _db_path(project, create=False)
         if not path.is_file():
             raise ValueError("No graph index exists; run `agentforge graph` first.")
         status = {"database": str(path), "indexed": 0, "reused": 0, "removed": 0}
@@ -114,7 +135,7 @@ def search_symbols(root: str | Path, query: str, limit: int = 20) -> dict[str, A
     if not query.strip():
         raise ValueError("Search query cannot be empty.")
     project = Path(root).resolve()
-    path = project / ".agentforge" / "graph.db"
+    path = _db_path(project, create=False)
     if not path.is_file():
         raise ValueError("No graph index exists; run `agentforge graph` first.")
     terms = [word.replace('"', '""') for word in query.split()]

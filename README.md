@@ -151,11 +151,12 @@ allowed_commands = []
 protected_paths = [".env", "secrets/**"]
 required_checks = ["Run Python tests"]
 require_approval = true
+allow_security_override = false
 ```
 
-When configured, `verify --run` refuses to run if a required check is unavailable or any proposed command is outside `allowed_commands`. `apply` requires `--approve` by default, rejects any patch touching a `protected_paths` pattern, and runs verification after applying. If verification fails or is blocked, AgentForge restores the affected files from pre-apply snapshots and reports rollback errors. An absent policy still requires `--approve`; use a policy allowlist to constrain the checks it may run. History summaries are appended to `.agentforge/history/events.jsonl`; they include action/status/counts and a digest for task goals, not raw command output or goal text.
+When configured, `verify --run` refuses to run if a required check is unavailable or any proposed command is outside `allowed_commands`. `apply` requires `--approve` by default, rejects patches touching protected paths, and runs verification after applying. If verification fails or is blocked, AgentForge restores affected files from pre-apply snapshots and reports rollback errors. An absent policy still requires `--approve`; use a policy allowlist to constrain the checks it may run. History summaries are appended to `.agentforge/history/events.jsonl`; they include action/status/counts and a digest for task goals, not raw command output or goal text.
 
-By default, `.env`, `.env.*`, `.git/**`, `.agentforge/**`, and `secrets/**` are protected from patch application. A project policy may replace this list; review the effective policy before applying a patch.
+By default, `.env`, `.env.*`, `.git/**`, `.agentforge/**`, and `secrets/**` are protected from patch application. Custom `protected_paths` entries add to this built-in list; they cannot remove defaults. To deliberately bypass protections for one patch, set `allow_security_override = true` in `.agentforge/policy.toml` and pass both `--approve --security-override`. Without both explicit choices, protected paths remain blocked.
 
 ### Benchmark and releases
 

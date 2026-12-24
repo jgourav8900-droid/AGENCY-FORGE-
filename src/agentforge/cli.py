@@ -96,6 +96,7 @@ def main() -> None:
     apply_cmd.add_argument("patch_file")
     apply_cmd.add_argument("--root", default=".")
     apply_cmd.add_argument("--approve", action="store_true", help="explicitly approve applying this patch")
+    apply_cmd.add_argument("--security-override", action="store_true", help="bypass protected paths only when policy enables allow_security_override")
     apply_cmd.add_argument("--json", action="store_true", dest="as_json")
     crew = commands.add_parser("crew", help="draft a coordinated specialist-role workflow for a goal")
     crew.add_argument("goal")
@@ -250,7 +251,7 @@ def main() -> None:
             result = review_writing(args.file, args.propose_rewrite)
             print(to_json(result) if args.as_json else f"Writing suggestions: {len(result['findings'])}\n" + "\n".join(f"line {item['line']}: {item['message']}" for item in result["findings"]) + ("\n\nProposed text (source unchanged):\n" + result["proposed_text"] if args.propose_rewrite else ""))
         elif args.command == "apply":
-            result = apply_patch(args.root, args.patch_file, args.approve)
+            result = apply_patch(args.root, args.patch_file, args.approve, args.security_override)
             print(to_json(result) if args.as_json else f"Apply status: {result['status']}")
         elif args.command == "crew":
             result = plan_agent_workflow(args.goal, args.root)
