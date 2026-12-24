@@ -7,7 +7,7 @@ from typing import Any
 
 def load_policy(root: str | Path) -> dict[str, Any]:
     path = Path(root).resolve() / ".agentforge" / "policy.toml"
-    default = {"allowed_commands": [], "protected_paths": [], "required_checks": [], "require_approval": True, "allow_database_writes": False}
+    default = {"allowed_commands": [], "protected_paths": [".env", ".env.*", ".git/**", ".agentforge/**", "secrets/**"], "required_checks": [], "require_approval": True, "allow_database_writes": False}
     if not path.exists():
         return {"path": str(path), "configured": False, **default}
     if not path.resolve().is_relative_to(Path(root).resolve()):

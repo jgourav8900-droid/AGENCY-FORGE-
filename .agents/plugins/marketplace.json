@@ -1,0 +1,22 @@
+{
+  "name": "agentforge-local",
+  "plugins": [
+    {
+      "name": "agentforge-chatgpt",
+      "source": {
+        "source": "local",
+        "path": "./agentforge-chatgpt"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "interface": {
+        "displayName": "AgentForge",
+        "shortDescription": "Local project graph, checks, skills, and guarded changes",
+        "longDescription": "Use AgentForge's local MCP tools for repository inspection, code graph and Git impact, task preparation, role workflows, read-only database inspection, writing review, and explicitly approved patch application.",
+        "developerName": "Gourav Jain"
+      }
+    }
+  ]
+}

@@ -25,7 +25,7 @@ def project_files(root: Path) -> list[Path]:
         directories[:] = sorted(name for name in directories if name not in IGNORED_DIRS)
         for filename in sorted(filenames):
             path = Path(current) / filename
-            if path.is_file():
+            if not path.is_symlink() and path.resolve().is_relative_to(root) and path.is_file():
                 found.append(path)
                 if len(found) > MAX_FILES:
                     return found

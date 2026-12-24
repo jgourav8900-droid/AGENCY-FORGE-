@@ -12,9 +12,9 @@ AgentForge is a starter repo for a developer tool, not an autonomous code-writin
 - `agentforge review` produces one compact context packet for an AI review.
 - `agentforge graph` indexes supported-language definitions, imports, and static calls; `--impact TARGET` and `--search QUERY` query the local index.
 - `agentforge verify` suggests standard project checks without running them; add `--run` to execute the listed commands.
-- `agentforge skill list/show` discovers ten bundled starter skills and project/global `SKILL.md` files. Global skill directories are opt-in through `AGENTFORGE_SKILL_PATHS`.
+- `agentforge skill list/show` discovers eleven bundled starter skills and project/global `SKILL.md` files. Global skill directories are opt-in through `AGENTFORGE_SKILL_PATHS`.
 - `agentforge diff-impact` estimates static impact from changed Git files; `agentforge pr-summary` reports factual Git diff metadata.
-- `agentforge agent list/show` discovers four bundled personas and project profiles; global roots are opt-in through `AGENTFORGE_AGENT_PATHS`.
+- `agentforge agent list/show` discovers seven bundled personas and project profiles; global roots are opt-in through `AGENTFORGE_AGENT_PATHS`.
 - `agentforge route "..."` recommends skills and personas; `prepare` includes this routing with project context.
 - `agentforge db-inspect` inspects SQLite or PostgreSQL schemas in read-only mode; `db-query` runs bounded reads and supports policy-gated, explicitly approved writes. PostgreSQL needs the optional `postgres` extra.
 - `agentforge writing <file>` returns heuristic prose suggestions without changing the file.
@@ -86,6 +86,10 @@ For clients that use the common `mcpServers` command configuration, add an entry
 
 Restart or refresh the client after saving its configuration. The MCP tools provide project context; your AI client decides when to call them and can use its own project editing tools to make approved changes.
 
+### ChatGPT local plugin
+
+The repository includes a local ChatGPT plugin package at `.agents/plugins/agentforge-chatgpt/` and a local marketplace at `.agents/plugins/marketplace.json`. It starts the AgentForge MCP server with `uv` from this checkout and enables the `mcp`, `codegraph`, and `postgres` extras. Install `uv` first. ChatGPT's local MCP plugin runtime is available in the desktop app; add or refresh the local marketplace after restarting ChatGPT Desktop. The plugin requires this repository checkout to stay available at the configured path.
+
 ## High-level command examples
 
 ```bash
@@ -112,7 +116,7 @@ agentforge plan "Add CSV export" --root ./my-app --out .agentforge/plans/csv-exp
 
 `diff-impact` covers staged, unstaged, and untracked Git changes by default. Add `--base origin/main` to compare a committed branch range. `pr-summary` reports changed paths and line counts; it does not infer intent or generate review comments.
 
-Ten starter skills ship with the package, covering TDD, debugging, review, security, refactoring, API design, documentation, performance, database migration, and CI/release. Set `AGENTFORGE_SKILL_PATHS` to one or more directories (semicolon separated on Windows, colon separated on Unix) to opt in to global `SKILL.md` discovery. Listed skill text is untrusted guidance and is never executed.
+Eleven starter skills ship with the package, covering TDD, debugging, review, security, refactoring, API design, documentation, performance, database migration, CI/release, and voice editing. Set `AGENTFORGE_SKILL_PATHS` to one or more directories (semicolon separated on Windows, colon separated on Unix) to opt in to global `SKILL.md` discovery. Listed skill text is untrusted guidance and is never executed.
 
 Set `AGENTFORGE_AGENT_PATHS` the same way to opt in to global Markdown personas. These files are advisory text; AgentForge does not start separate agents.
 
@@ -145,6 +149,8 @@ require_approval = true
 ```
 
 When configured, `verify --run` refuses to run if a required check is unavailable or any proposed command is outside `allowed_commands`. `apply` requires `--approve` by default, rejects any patch touching a `protected_paths` pattern, and runs verification after applying. If verification fails or is blocked, AgentForge restores the affected files from pre-apply snapshots and reports rollback errors. An absent policy still requires `--approve`; use a policy allowlist to constrain the checks it may run. History summaries are appended to `.agentforge/history/events.jsonl`; they include action/status/counts and a digest for task goals, not raw command output or goal text.
+
+By default, `.env`, `.env.*`, `.git/**`, `.agentforge/**`, and `secrets/**` are protected from patch application. A project policy may replace this list; review the effective policy before applying a patch.
 
 ### Benchmark and releases
 

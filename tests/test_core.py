@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from agentforge.core import check_project, draft_plan, inspect_project, review_project, run_verification, verification_plan
+from agentforge.core import check_project, draft_plan, inspect_project, project_files, review_project, run_verification, verification_plan
 
 
 def test_inspect_detects_technology_and_ignores_build_dirs(tmp_path: Path) -> None:
@@ -21,6 +21,18 @@ def test_inspect_detects_technology_and_ignores_build_dirs(tmp_path: Path) -> No
 def test_inspect_rejects_missing_directory(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="does not exist"):
         inspect_project(tmp_path / "missing")
+
+
+def test_project_files_skips_symlink_to_outside_workspace(tmp_path: Path) -> None:
+    outside = tmp_path.parent / f"{tmp_path.name}-outside.py"
+    outside.write_text("def external_secret(): pass\n", encoding="utf-8")
+    link = tmp_path / "linked.py"
+    try:
+        link.symlink_to(outside)
+    except OSError as exc:
+        pytest.skip(f"Symlink creation is unavailable: {exc}")
+
+    assert link not in project_files(tmp_path)
 
 
 def test_check_reports_missing_basics(tmp_path: Path) -> None:

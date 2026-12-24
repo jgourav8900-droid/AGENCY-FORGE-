@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "agentforge": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--project",
+        "${PLUGIN_ROOT}/../../..",
+        "--extra",
+        "mcp",
+        "--extra",
+        "codegraph",
+        "--extra",
+        "postgres",
+        "agentforge-mcp"
+      ],
+      "cwd": "${PLUGIN_ROOT}/../../.."
+    }
+  }
+}

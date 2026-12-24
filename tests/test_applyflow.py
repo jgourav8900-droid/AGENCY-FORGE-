@@ -2,6 +2,7 @@ from pathlib import Path
 import subprocess
 
 from agentforge.applyflow import apply_patch
+from agentforge.policy import load_policy
 
 
 def _git(root: Path, *args: str) -> None:
@@ -28,6 +29,12 @@ def test_apply_requires_approval_and_blocks_protected_paths(tmp_path: Path) -> N
     assert approval["status"] == "approval_required"
     assert blocked["status"] == "blocked_protected_path"
     assert target.read_text(encoding="utf-8") == "before\n"
+
+
+def test_default_policy_protects_sensitive_paths(tmp_path: Path) -> None:
+    policy = load_policy(tmp_path)
+
+    assert {".env", ".env.*", ".git/**", ".agentforge/**", "secrets/**"} <= set(policy["protected_paths"])
 
 
 def test_apply_runs_verification_and_keeps_passing_patch(tmp_path: Path) -> None:
