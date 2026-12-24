@@ -30,7 +30,7 @@ def _rank(items: list[dict[str, Any]], goal: str) -> list[dict[str, Any]]:
     words = {w.lower() for w in re.findall(r"[a-zA-Z0-9_]+", goal) if len(w) > 2}
     ranked = []
     for item in items:
-        text = " ".join(str(item.get(k, "")) for k in ("name", "description", "id")).lower()
+        text = " ".join(str(item.get(k, "")) for k in ("name", "description", "category", "id")).lower()
         hits = set(words.intersection(set(re.findall(r"[a-z0-9_]+", text))))
         for label, hints in SKILL_HINTS.items():
             if item.get("name", "").lower() == label and words.intersection(hints):

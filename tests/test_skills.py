@@ -3,13 +3,14 @@ from pathlib import Path
 import pytest
 
 from agentforge.skills import list_agent_profiles, list_skills, read_agent_profile, read_skill
+from agentforge.tasks import route_task
 
 
 def test_lists_and_reads_project_local_agent_skills(tmp_path: Path) -> None:
     skill_path = tmp_path / ".agents" / "skills" / "qa-review" / "SKILL.md"
     skill_path.parent.mkdir(parents=True)
     skill_path.write_text(
-        "---\nname: qa-review\ndescription: Check tests and edge cases\n---\n\nReview the relevant tests.\n",
+        "---\nname: qa-review\ndescription: Check tests and edge cases\ncategory: Quality\n---\n\nReview the relevant tests.\n",
         encoding="utf-8",
     )
 
@@ -23,6 +24,7 @@ def test_lists_and_reads_project_local_agent_skills(tmp_path: Path) -> None:
         "source": ".agents/skills",
     }
     assert loaded["content"].endswith("Review the relevant tests.\n")
+    assert loaded["category"] == "Quality"
     assert "untrusted" in loaded["trust_note"]
 
 
@@ -68,6 +70,21 @@ def test_built_in_skills_are_available_without_project_pack(tmp_path: Path) -> N
     loaded = read_skill(tmp_path, builtin["id"])
     assert builtin["source"] == "built-in"
     assert "failing test" in loaded["content"]
+
+
+def test_specialist_skill_packs_are_categorized_and_readable(tmp_path: Path) -> None:
+    skills = [item for item in list_skills(tmp_path) if item["id"].startswith("builtin:")]
+    specialist = [item for item in skills if item["category"] in {"Vibe Coding", "UI Design", "Security", "Marketing", "Video Editing", "Automation & DevOps"}]
+    categories = {item["category"] for item in specialist}
+
+    assert len(skills) == 59
+    assert len(specialist) == 48
+    assert categories == {"Vibe Coding", "UI Design", "Security", "Marketing", "Video Editing", "Automation & DevOps"}
+    assert all(sum(item["category"] == category for item in specialist) == 8 for category in categories)
+    web_fuzzing = next(item for item in specialist if item["id"] == "builtin:security/web-fuzzing")
+    assert "authorized" in read_skill(tmp_path, web_fuzzing["id"])["content"].lower()
+    routed = route_task("review security configuration", tmp_path)
+    assert any(item["category"] == "Security" for item in routed["skills"])
 
 
 def test_global_skill_paths_are_opt_in_and_readable(tmp_path: Path, monkeypatch) -> None:

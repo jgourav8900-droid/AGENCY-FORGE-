@@ -26,7 +26,7 @@ agentforge-mcp = "agentforge.mcp_server:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-agentforge = ["builtin_skills/*/SKILL.md", "builtin_agents/*.md"]
+agentforge = ["builtin_skills/*/SKILL.md", "builtin_skills/*/*/SKILL.md", "builtin_agents/*.md"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

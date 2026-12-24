@@ -162,7 +162,7 @@ def main() -> None:
         elif args.command == "skill":
             if args.skill_command == "list":
                 result = list_skills(args.root)
-                print(to_json(result) if args.as_json else ("\n".join(f"{item['name']} — {item['id']}: {item['description']}" for item in result) or "No project-local skills found."))
+                print(to_json(result) if args.as_json else ("\n".join(f"{item['name']} [{item['category'] or 'General'}] — {item['id']}: {item['description']}" for item in result) or "No project-local skills found."))
             else:
                 result = read_skill(args.root, args.skill_id)
                 print(to_json(result) if args.as_json else result["content"])

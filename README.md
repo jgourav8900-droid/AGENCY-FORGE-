@@ -12,7 +12,7 @@ AgentForge is a starter repo for a developer tool, not an autonomous code-writin
 - `agentforge review` produces one compact context packet for an AI review.
 - `agentforge graph` indexes supported-language definitions, imports, and static calls; `--impact TARGET` and `--search QUERY` query the local index.
 - `agentforge verify` suggests standard project checks without running them; add `--run` to execute the listed commands.
-- `agentforge skill list/show` discovers eleven bundled starter skills and project/global `SKILL.md` files. Global skill directories are opt-in through `AGENTFORGE_SKILL_PATHS`.
+- `agentforge skill list/show` discovers 59 bundled starter skills across six specialist categories, plus project/global `SKILL.md` files. Global skill directories are opt-in through `AGENTFORGE_SKILL_PATHS`.
 - `agentforge diff-impact` estimates static impact from changed Git files; `agentforge pr-summary` reports factual Git diff metadata.
 - `agentforge agent list/show` discovers seven bundled personas and project profiles; global roots are opt-in through `AGENTFORGE_AGENT_PATHS`.
 - `agentforge route "..."` recommends skills and personas; `prepare` includes this routing with project context.
@@ -119,7 +119,7 @@ Project memory is an explicit learning loop inspired by the persistent memory an
 
 `diff-impact` covers staged, unstaged, and untracked Git changes by default. Add `--base origin/main` to compare a committed branch range. `pr-summary` reports changed paths and line counts; it does not infer intent or generate review comments.
 
-Eleven starter skills ship with the package, covering TDD, debugging, review, security, refactoring, API design, documentation, performance, database migration, CI/release, and voice editing. Set `AGENTFORGE_SKILL_PATHS` to one or more directories (semicolon separated on Windows, colon separated on Unix) to opt in to global `SKILL.md` discovery. Listed skill text is untrusted guidance and is never executed.
+Fifty-nine starter skills ship with the package: eleven core engineering skills plus eight each for Vibe Coding, UI Design, Security, Marketing, Video Editing, and Automation & DevOps. They include original workflows for Playwright, MCP building, accessibility, static analysis, differential review, authorized web fuzzing, supply-chain audits, campaign planning, video quality control, CI, Docker, and Terraform. `agentforge skill list .` displays their categories, and task routing uses category metadata. Set `AGENTFORGE_SKILL_PATHS` to one or more directories (semicolon separated on Windows, colon separated on Unix) to opt in to global `SKILL.md` discovery. Listed skill text is untrusted guidance and is never executed.
 
 Set `AGENTFORGE_AGENT_PATHS` the same way to opt in to global Markdown personas. These files are advisory text; AgentForge does not start separate agents.
 
