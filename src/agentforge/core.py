@@ -32,11 +32,11 @@ def project_files(root: Path) -> list[Path]:
     return found
 
 
-def inspect_project(root: str | Path) -> dict[str, Any]:
+def inspect_project(root: str | Path, *, _files: list[Path] | None = None) -> dict[str, Any]:
     path = Path(root).resolve()
     if not path.is_dir():
         raise ValueError(f"Project directory does not exist: {path}")
-    files = project_files(path)
+    files = project_files(path) if _files is None else _files
     names = {p.name for p in files}
     lowercase_names = {name.lower() for name in names}
     suffixes = {p.suffix.lower() for p in files}
@@ -63,10 +63,10 @@ def inspect_project(root: str | Path) -> dict[str, Any]:
     }
 
 
-def check_project(root: str | Path) -> dict[str, Any]:
+def check_project(root: str | Path, *, _files: list[Path] | None = None, _overview: dict[str, Any] | None = None) -> dict[str, Any]:
     path = Path(root).resolve()
-    overview = inspect_project(path)
-    files = project_files(path)
+    files = project_files(path) if _files is None else _files
+    overview = inspect_project(path, _files=files) if _overview is None else _overview
     names = {p.name.lower() for p in files}
     findings: list[dict[str, str]] = []
 
@@ -115,13 +115,13 @@ def review_project(root: str | Path) -> dict[str, Any]:
     return result
 
 
-def verification_plan(root: str | Path) -> dict[str, Any]:
+def verification_plan(root: str | Path, *, _files: list[Path] | None = None, _overview: dict[str, Any] | None = None) -> dict[str, Any]:
     """Suggest conventional verification commands without executing project code."""
     path = Path(root).resolve()
-    overview = inspect_project(path)
+    files = project_files(path) if _files is None else _files
+    overview = inspect_project(path, _files=files) if _overview is None else _overview
     commands: list[dict[str, Any]] = []
     tech = set(overview["technologies"])
-    files = project_files(path)
     lowercase_names = {item.name.lower() for item in files}
 
     def local_wrapper(name: str) -> bool:
@@ -245,10 +245,10 @@ def run_verification(root: str | Path, timeout: int = 120) -> dict[str, Any]:
     return result
 
 
-def draft_plan(goal: str, root: str | Path) -> str:
+def draft_plan(goal: str, root: str | Path, *, _overview: dict[str, Any] | None = None) -> str:
     if not goal.strip():
         raise ValueError("Goal cannot be empty.")
-    overview = inspect_project(root)
+    overview = inspect_project(root) if _overview is None else _overview
     tech = ", ".join(overview["technologies"])
     return f"""# Draft plan: {goal.strip()}
 

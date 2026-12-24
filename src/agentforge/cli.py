@@ -254,7 +254,8 @@ def main() -> None:
             print(to_json(result) if args.as_json else f"Apply status: {result['status']}")
         elif args.command == "crew":
             result = plan_agent_workflow(args.goal, args.root)
-            print(to_json(result) if args.as_json else "Role workflow: " + " → ".join(item["role"] for item in result["roles"]) + "\nAgent spawning is handled by the connected host, not AgentForge.")
+            display = " → ".join(" + ".join(result["roles"][step - 1]["role"] for step in stage["role_steps"]) for stage in result["stages"])
+            print(to_json(result) if args.as_json else "Role workflow: " + display + "\nParallel stages can be delegated concurrently by the connected host; AgentForge does not spawn model agents itself.")
         elif args.command == "diff-impact":
             result = diff_impact(args.root, args.base)
             print(to_json(result) if args.as_json else f"Changed files: {len(result['files'])}; affected files: {len(result['affected_files'])}; caller edges: {result['caller_edges']}; importer edges: {result['importer_edges']}\n" + "\n".join(f"- {name}" for name in result["affected_files"]))

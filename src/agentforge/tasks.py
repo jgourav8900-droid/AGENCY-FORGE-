@@ -4,7 +4,7 @@ import hashlib
 import re
 from pathlib import Path
 from typing import Any
-from .core import check_project, draft_plan, inspect_project, verification_plan
+from .core import check_project, draft_plan, inspect_project, project_files, verification_plan
 from .graph_index import load_graph, search_symbols
 from .history import record
 from .skills import list_agent_profiles, list_skills
@@ -40,24 +40,29 @@ def _rank(items: list[dict[str, Any]], goal: str) -> list[dict[str, Any]]:
     return sorted(ranked, key=lambda x: (-x["match_count"], x["name"]))[:5]
 
 
+def _route_items(goal: str, skills: list[dict[str, Any]], agents: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"goal": goal.strip(), "skills": _rank(skills, goal), "agent_profiles": _rank(agents, goal), "execution": "advisory_only", "note": "Routing uses local names/descriptions and keyword hints. It recommends prompt files; it does not execute skills or spawn agents."}
+
+
 def route_task(goal: str, root: str | Path) -> dict[str, Any]:
     if not goal.strip():
         raise ValueError("Goal cannot be empty.")
-    skills = _rank(list_skills(root), goal)
-    agents = _rank(list_agent_profiles(root), goal)
-    return {"goal": goal.strip(), "skills": skills, "agent_profiles": agents, "execution": "advisory_only", "note": "Routing uses local names/descriptions and keyword hints. It recommends prompt files; it does not execute skills or spawn agents."}
+    return _route_items(goal, list_skills(root), list_agent_profiles(root))
 
 
 def prepare_task(goal: str, root: str | Path) -> dict[str, Any]:
     if not goal.strip():
         raise ValueError("Goal cannot be empty.")
     project = Path(root).resolve()
-    overview = inspect_project(project)
-    checks = check_project(project)
-    plan = verification_plan(project)
+    files = project_files(project)
+    overview = inspect_project(project, _files=files)
+    checks = check_project(project, _files=files, _overview=overview)
+    plan = verification_plan(project, _files=files, _overview=overview)
     policy = check_commands(project, plan["commands"])
     graph = load_graph(project)
-    routing = route_task(goal, project)
+    skills = list_skills(project)
+    agents = list_agent_profiles(project)
+    routing = _route_items(goal, skills, agents)
     try:
         related = search_symbols(project, goal, 12)["results"]
     except ValueError:
@@ -72,9 +77,9 @@ def prepare_task(goal: str, root: str | Path) -> dict[str, Any]:
         "checks": checks,
         "skill_matches": routing["skills"],
         "agent_matches": routing["agent_profiles"],
-        "agent_workflow": plan_agent_workflow(goal, project),
+        "agent_workflow": plan_agent_workflow(goal, project, _profiles=agents),
         "verification": {**plan, "policy": {"allowed": policy["allowed"], "required_checks_missing": policy["required_checks_missing"], "disallowed_commands": policy["disallowed_commands"]}},
-        "draft_plan": draft_plan(goal, project),
+        "draft_plan": draft_plan(goal, project, _overview=overview),
         "graph_summary": {"languages": graph["languages"], "modules": len(graph["modules"]), "symbols": len(graph["symbols"]), "syntax_errors": len(graph["syntax_errors"]), "index": graph["index"]},
     }
     record(project, "prepare_task", "prepared", {"goal_digest": hashlib.sha256(goal.encode()).hexdigest()[:16], "file_count": overview["file_count"]})

@@ -127,7 +127,7 @@ For database access, set `AGENTFORGE_DSN` to a SQLite file path or PostgreSQL DS
 
 The `writing` command detects named formulaic phrases, filler, word choice, and long sentences while skipping code fences and links. `--propose-rewrite` returns a separate low-risk phrase-edit proposal and never changes the source. Context and voice still need a human or connected model review.
 
-`agentforge crew "goal"` (and the MCP `agent_workflow` tool) produce an ordered architect/implementer/QA/specialist workflow with handoff deliverables. The host may delegate those cards to its own agent runtime; AgentForge itself does not spawn model agents.
+`agentforge crew "goal"` (and the MCP `agent_workflow` tool) produce a staged orchestration plan: applicable discovery roles can run in parallel, implementation waits for their handoffs, and QA plus relevant specialist reviews can run together after implementation. `prepare` reuses one project-file inventory for checks and planning and indexes the graph once. The connected host may delegate parallel cards; AgentForge itself does not spawn model agents.
 
 Hermes also includes a personal agent loop, messaging gateway, scheduled tasks, model/provider routing, terminal backends, and delegated agent execution. Those features require a running model agent and platform-specific services; AgentForge remains a repository workbench, so it provides advisory role handoffs and project workflows for the connected host instead of running an independent assistant or background scheduler.
 

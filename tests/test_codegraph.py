@@ -5,6 +5,31 @@ from agentforge.graph_index import load_graph, search_symbols, impact_analysis
 from agentforge.tasks import prepare_task
 
 
+def test_prepare_task_reuses_file_inventory_for_checks_and_planning(tmp_path: Path, monkeypatch) -> None:
+    import agentforge.graph_index as graph_index_module
+    import agentforge.tasks as tasks_module
+
+    (tmp_path / "app.py").write_text("def save(): return True\n", encoding="utf-8")
+    scans = []
+    task_scan = tasks_module.project_files
+    graph_scan = graph_index_module.project_files
+
+    def count_task(root):
+        scans.append("context")
+        return task_scan(root)
+
+    def count_graph(root):
+        scans.append("graph")
+        return graph_scan(root)
+
+    monkeypatch.setattr(tasks_module, "project_files", count_task)
+    monkeypatch.setattr(graph_index_module, "project_files", count_graph)
+
+    prepare_task("review save", tmp_path)
+
+    assert scans == ["context", "graph"]
+
+
 def test_graph_maps_symbols_imports_and_static_callers(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text(
         "from helpers import normalize\n\ndef run(value):\n    return normalize(value)\n",

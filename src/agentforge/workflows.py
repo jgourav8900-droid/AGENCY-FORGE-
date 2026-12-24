@@ -16,14 +16,68 @@ ROLE_RULES = [
 ]
 
 
-def plan_agent_workflow(goal: str, root: str | Path) -> dict[str, Any]:
+def plan_agent_workflow(goal: str, root: str | Path, *, _profiles: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     if not goal.strip():
         raise ValueError("Goal cannot be empty.")
     words = set(re.findall(r"[a-z0-9_]+", goal.lower()))
-    available = {item["id"]: item for item in list_agent_profiles(root)}
+    available = {item["id"]: item for item in (list_agent_profiles(root) if _profiles is None else _profiles)}
     selected = [rule for rule in ROLE_RULES if not rule[1] or words.intersection(rule[1])]
-    roles = []
-    for index, (profile_id, _, responsibility, deliverable) in enumerate(selected, 1):
-        profile = available.get(profile_id, {"id": profile_id, "name": profile_id.removeprefix("builtin:"), "description": ""})
-        roles.append({"step": index, "profile_id": profile_id, "role": profile["name"], "responsibility": responsibility, "deliverable": deliverable, "depends_on": [index - 1] if index > 1 else [], "handoff": f"Return the deliverable plus evidence and open questions for {goal.strip()!r}."})
-    return {"goal": goal.strip(), "roles": roles, "mode": "host_orchestrated", "approval_gates": ["Review role outputs before implementation.", "Approve source edits and command execution.", "Require QA verification before completion."], "spawns_agents": False, "note": "AgentForge creates a coordinated role plan. The connected host may delegate these role cards to its agent runtime; AgentForge does not launch model agents itself."}
+
+    by_id = {rule[0]: rule for rule in selected}
+    analysis = [rule for rule in selected if rule[0] not in {"builtin:implementer", "builtin:qa"}]
+    review = [next(rule for rule in ROLE_RULES if rule[0] == "builtin:qa")]
+    review.extend(by_id[profile_id] for profile_id in ("builtin:security", "builtin:database", "builtin:documentation", "builtin:release") if profile_id in by_id)
+    phases: list[tuple[str, str, list[tuple[str, set[str], str, str]]]] = []
+    if analysis:
+        phases.append(("analysis", "parallel", analysis))
+    phases.append(("implementation", "sequential", [next(rule for rule in ROLE_RULES if rule[0] == "builtin:implementer")]))
+    phases.append(("review", "parallel", review))
+
+    roles: list[dict[str, Any]] = []
+    stages: list[dict[str, Any]] = []
+    implementation_step: int | None = None
+    previous_stage: str | None = None
+    for stage_id, mode, rules in phases:
+        stage_steps: list[int] = []
+        for profile_id, _, responsibility, deliverable in rules:
+            step = len(roles) + 1
+            if stage_id == "implementation":
+                dependency_steps = list(range(1, step)) if analysis else []
+                implementation_step = step
+                role_id = "implementer"
+            elif stage_id == "review":
+                dependency_steps = [implementation_step] if implementation_step else []
+                role_id = profile_id.removeprefix("builtin:") + "-review"
+            else:
+                dependency_steps = []
+                role_id = profile_id.removeprefix("builtin:") + "-analysis"
+            profile = available.get(profile_id, {"id": profile_id, "name": profile_id.removeprefix("builtin:"), "description": ""})
+            roles.append({"step": step, "role_id": role_id, "stage": stage_id, "parallel_group": stage_id if mode == "parallel" else None, "profile_id": profile_id, "role": profile["name"], "responsibility": responsibility, "deliverable": deliverable, "depends_on": dependency_steps, "handoff": f"Return the deliverable plus evidence and open questions for {goal.strip()!r}."})
+            stage_steps.append(step)
+        stage = {"id": stage_id, "mode": mode, "role_steps": stage_steps, "depends_on": [previous_stage] if previous_stage else []}
+        if stage_id == "analysis":
+            stage["complete_when"] = "All independent design and risk notes are returned."
+        elif stage_id == "implementation":
+            stage["complete_when"] = "A focused change is made and its diff is ready for review."
+        else:
+            stage["complete_when"] = "QA and selected specialist reviews return evidence and unresolved issues."
+        stages.append(stage)
+        previous_stage = stage_id
+
+    # Every specialist review follows the implementation stage, even when analysis was omitted.
+    review_stage = next(stage for stage in stages if stage["id"] == "review")
+    review_stage["depends_on"] = ["implementation"]
+    analysis_steps = next((stage["role_steps"] for stage in stages if stage["id"] == "analysis"), [])
+    implementation_stage = next(stage for stage in stages if stage["id"] == "implementation")
+    implementation_stage["depends_on"] = ["analysis"] if analysis_steps else []
+
+    return {
+        "goal": goal.strip(),
+        "roles": roles,
+        "stages": stages,
+        "mode": "host_orchestrated",
+        "parallelism": "Roles in a parallel stage can run concurrently; wait for all handoffs before starting the next stage.",
+        "approval_gates": ["Review analysis and scope before implementation.", "Approve source edits and command execution.", "Require QA and applicable specialist review before completion."],
+        "spawns_agents": False,
+        "note": "AgentForge returns an executable orchestration plan for the connected host; the host decides whether to delegate parallel role cards. AgentForge does not launch model agents itself.",
+    }
