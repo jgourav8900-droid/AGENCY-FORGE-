@@ -11,4 +11,7 @@ build/
 .agentforge/graph.db
 .agentforge/graph.db-shm
 .agentforge/graph.db-wal
+.agentforge/memory.db
+.agentforge/memory.db-shm
+.agentforge/memory.db-wal
 .agentforge/history/

@@ -17,6 +17,7 @@ from .dbinspect import inspect_database, query_database
 from .writing import review_writing
 from .applyflow import apply_patch
 from .workflows import plan_agent_workflow
+from .memory import add_memory, delete_memory, list_memories, search_memories
 
 
 def main() -> None:
@@ -48,6 +49,28 @@ def main() -> None:
     prepare.add_argument("goal")
     prepare.add_argument("--root", default=".")
     prepare.add_argument("--json", action="store_true", dest="as_json")
+    memory = commands.add_parser("memory", help="save and search project-local engineering notes")
+    memory_commands = memory.add_subparsers(dest="memory_command", required=True)
+    memory_add = memory_commands.add_parser("add", help="explicitly save a project note")
+    memory_add.add_argument("title")
+    memory_add.add_argument("content")
+    memory_add.add_argument("--tag", action="append", default=[])
+    memory_add.add_argument("--root", default=".")
+    memory_add.add_argument("--json", action="store_true", dest="as_json")
+    memory_search = memory_commands.add_parser("search", help="search saved project notes")
+    memory_search.add_argument("query")
+    memory_search.add_argument("--root", default=".")
+    memory_search.add_argument("--limit", type=int, default=10)
+    memory_search.add_argument("--json", action="store_true", dest="as_json")
+    memory_list = memory_commands.add_parser("list", help="list saved project notes")
+    memory_list.add_argument("--root", default=".")
+    memory_list.add_argument("--limit", type=int, default=20)
+    memory_list.add_argument("--json", action="store_true", dest="as_json")
+    memory_delete = memory_commands.add_parser("delete", help="delete a saved note after explicit approval")
+    memory_delete.add_argument("memory_id", type=int)
+    memory_delete.add_argument("--approve", action="store_true")
+    memory_delete.add_argument("--root", default=".")
+    memory_delete.add_argument("--json", action="store_true", dest="as_json")
     route = commands.add_parser("route", help="recommend relevant skills and agent personas for a goal")
     route.add_argument("goal")
     route.add_argument("--root", default=".")
@@ -201,6 +224,19 @@ def main() -> None:
         elif args.command == "prepare":
             result = prepare_task(args.goal, args.root)
             print(to_json(result) if args.as_json else f"Prepared task: {result['goal']}\nRelevant symbols: {len(result['relevant_symbols'])}\nSkills: {len(result['skill_matches'])}; personas: {len(result['agent_matches'])}\nVerification commands: {len(result['verification']['commands'])}")
+        elif args.command == "memory":
+            if args.memory_command == "add":
+                result = add_memory(args.root, args.title, args.content, args.tag)
+                print(to_json(result) if args.as_json else f"Saved project memory #{result['id']}: {result['title']}")
+            elif args.memory_command == "search":
+                result = search_memories(args.root, args.query, args.limit)
+                print(to_json(result) if args.as_json else ("\n".join(f"#{item['id']} {item['title']} [{', '.join(item['tags'])}]\n{item['content']}" for item in result) or "No matching project memories."))
+            elif args.memory_command == "list":
+                result = list_memories(args.root, args.limit)
+                print(to_json(result) if args.as_json else ("\n".join(f"#{item['id']} {item['title']} [{', '.join(item['tags'])}]" for item in result) or "No project memories saved."))
+            else:
+                result = delete_memory(args.root, args.memory_id, args.approve)
+                print(to_json(result) if args.as_json else f"Memory delete status: {result['status']}")
         elif args.command == "route":
             result = route_task(args.goal, args.root)
             print(to_json(result) if args.as_json else "Recommended skills: " + (", ".join(item["name"] for item in result["skills"]) or "none") + "\nRecommended personas: " + (", ".join(item["name"] for item in result["agent_profiles"]) or "none"))

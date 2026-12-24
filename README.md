@@ -16,6 +16,7 @@ AgentForge is a starter repo for a developer tool, not an autonomous code-writin
 - `agentforge diff-impact` estimates static impact from changed Git files; `agentforge pr-summary` reports factual Git diff metadata.
 - `agentforge agent list/show` discovers seven bundled personas and project profiles; global roots are opt-in through `AGENTFORGE_AGENT_PATHS`.
 - `agentforge route "..."` recommends skills and personas; `prepare` includes this routing with project context.
+- `agentforge memory add/search/list/delete` stores and finds explicitly curated project decisions and lessons locally; deletion requires `--approve`.
 - `agentforge db-inspect` inspects SQLite or PostgreSQL schemas in read-only mode; `db-query` runs bounded reads and supports policy-gated, explicitly approved writes. PostgreSQL needs the optional `postgres` extra.
 - `agentforge writing <file>` returns heuristic prose suggestions without changing the file.
 - `agentforge apply <patch.diff> --approve` applies a unified diff only when policy allows it, then verifies and rolls back affected files if checks fail.
@@ -114,6 +115,8 @@ agentforge plan "Add CSV export" --root ./my-app --out .agentforge/plans/csv-exp
 
 `agentforge prepare "goal"` returns a compact task packet with project checks, matching local skills and personas, graph context, verification suggestions, and a draft plan. The MCP server exposes the same feature as `prepare_task`. It indexes local source into SQLite, but does not edit project source or execute commands.
 
+Project memory is an explicit learning loop inspired by the persistent memory and session search described by [Hermes Agent](https://github.com/NousResearch/hermes-agent). Save durable engineering decisions with `agentforge memory add "Title" "Lesson or decision" --tag architecture`; `prepare` automatically includes matching notes, and `agentforge memory search "query"` searches locally with SQLite FTS5. Notes live in `.agentforge/memory.db`, are excluded from Git and project source scans, and are only added or deleted through explicit requests. AgentForge does not store conversation transcripts or autonomously rewrite skills.
+
 `diff-impact` covers staged, unstaged, and untracked Git changes by default. Add `--base origin/main` to compare a committed branch range. `pr-summary` reports changed paths and line counts; it does not infer intent or generate review comments.
 
 Eleven starter skills ship with the package, covering TDD, debugging, review, security, refactoring, API design, documentation, performance, database migration, CI/release, and voice editing. Set `AGENTFORGE_SKILL_PATHS` to one or more directories (semicolon separated on Windows, colon separated on Unix) to opt in to global `SKILL.md` discovery. Listed skill text is untrusted guidance and is never executed.
@@ -125,6 +128,8 @@ For database access, set `AGENTFORGE_DSN` to a SQLite file path or PostgreSQL DS
 The `writing` command detects named formulaic phrases, filler, word choice, and long sentences while skipping code fences and links. `--propose-rewrite` returns a separate low-risk phrase-edit proposal and never changes the source. Context and voice still need a human or connected model review.
 
 `agentforge crew "goal"` (and the MCP `agent_workflow` tool) produce an ordered architect/implementer/QA/specialist workflow with handoff deliverables. The host may delegate those cards to its own agent runtime; AgentForge itself does not spawn model agents.
+
+Hermes also includes a personal agent loop, messaging gateway, scheduled tasks, model/provider routing, terminal backends, and delegated agent execution. Those features require a running model agent and platform-specific services; AgentForge remains a repository workbench, so it provides advisory role handoffs and project workflows for the connected host instead of running an independent assistant or background scheduler.
 
 ### Graph, policy, and history
 

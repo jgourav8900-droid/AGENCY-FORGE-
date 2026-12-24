@@ -13,7 +13,7 @@ from .skills import list_agent_profiles, list_skills
 from .history import record
 from .policy import check_commands
 
-IGNORED_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".mypy_cache", ".pytest_cache", "dist", "build"}
+IGNORED_DIRS = {".git", ".agentforge", ".venv", "venv", "node_modules", "__pycache__", ".mypy_cache", ".pytest_cache", "dist", "build"}
 MAX_FILES = 5000
 COMPILE_EXCLUDES = r"(?:^|[\\/])(?:\.git|\.venv|venv|node_modules|__pycache__|\.mypy_cache|\.pytest_cache|dist|build)(?:[\\/]|$)"
 

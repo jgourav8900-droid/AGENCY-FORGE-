@@ -22,6 +22,7 @@ from .dbinspect import inspect_database as _inspect_database, query_database as 
 from .writing import review_writing as _review_writing
 from .applyflow import apply_patch as _apply_patch
 from .workflows import plan_agent_workflow as _plan_agent_workflow
+from .memory import add_memory as _add_memory, delete_memory as _delete_memory, list_memories as _list_memories, search_memories as _search_memories
 from .skills import list_skills as _list_skills
 from .skills import list_agent_profiles as _list_agent_profiles
 from .skills import read_agent_profile as _read_agent_profile
@@ -74,8 +75,32 @@ def verification_plan(root: str = ".") -> str:
 
 @mcp.tool()
 def prepare_task(goal: str, root: str = ".") -> str:
-    """Assemble local project, graph, check, skill, persona, verification, and plan context."""
+    """Assemble project evidence, relevant saved memory, graph, checks, skills, and plan context."""
     return to_json(_prepare_task(goal, _safe_root(root)))
+
+
+@mcp.tool()
+def remember_project_learning(title: str, content: str, tags: list[str] | None = None, root: str = ".") -> str:
+    """Explicitly save a reusable engineering decision or lesson inside the configured project."""
+    return to_json(_add_memory(_safe_root(root), title, content, tags))
+
+
+@mcp.tool()
+def search_project_memory(query: str, root: str = ".", limit: int = 10) -> str:
+    """Search explicitly saved project decisions and lessons using local SQLite FTS."""
+    return to_json(_search_memories(_safe_root(root), query, limit))
+
+
+@mcp.tool()
+def list_project_memory(root: str = ".", limit: int = 20) -> str:
+    """List recent explicitly saved project memories."""
+    return to_json(_list_memories(_safe_root(root), limit))
+
+
+@mcp.tool()
+def forget_project_memory(memory_id: int, approved: bool, root: str = ".") -> str:
+    """Delete one saved project memory only when approved=true is explicitly provided."""
+    return to_json(_delete_memory(_safe_root(root), memory_id, approved))
 
 
 @mcp.tool()

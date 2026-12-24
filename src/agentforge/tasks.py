@@ -10,6 +10,7 @@ from .history import record
 from .skills import list_agent_profiles, list_skills
 from .policy import check_commands
 from .workflows import plan_agent_workflow
+from .memory import search_memories
 
 SKILL_HINTS = {
     "test-driven development": {"test", "tdd", "regression", "coverage"},
@@ -61,10 +62,12 @@ def prepare_task(goal: str, root: str | Path) -> dict[str, Any]:
         related = search_symbols(project, goal, 12)["results"]
     except ValueError:
         related = []
+    remembered = search_memories(project, goal, 5)
     packet = {
         "goal": goal.strip(),
         "project": overview,
         "relevant_symbols": related,
+        "relevant_project_memory": remembered,
         "impact_note": "Use `agentforge graph --impact` for a static caller/importer estimate after reviewing a target symbol or file.",
         "checks": checks,
         "skill_matches": routing["skills"],
