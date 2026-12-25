@@ -1,10 +1,13 @@
 """Explicit, policy-checked unified patch application with verification rollback."""
+
 from __future__ import annotations
+
 import fnmatch
 import stat
 import subprocess
 from pathlib import Path, PurePosixPath
 from typing import Any
+
 from .core import run_verification
 from .history import record
 from .policy import load_policy
@@ -30,7 +33,12 @@ def _patch_targets(content: str) -> list[str]:
             if raw and raw != "/dev/null":
                 if raw.startswith(("a/", "b/")):
                     raw = raw[2:]
-                if raw.startswith(("/", "\\")) or "\\" in raw or ":" in raw or any(part in {"", ".", ".."} for part in PurePosixPath(raw).parts):
+                if (
+                    raw.startswith(("/", "\\"))
+                    or "\\" in raw
+                    or ":" in raw
+                    or any(part in {"", ".", ".."} for part in PurePosixPath(raw).parts)
+                ):
                     raise ValueError(f"Unsafe patch path: {raw}")
                 targets.append(raw)
             old_path = None
@@ -49,7 +57,12 @@ def _git_apply(root: Path, patch: Path, check: bool) -> None:
         raise ValueError(result.stderr.strip() or "git apply rejected the patch.")
 
 
-def apply_patch(root: str | Path, patch_file: str | Path, approved: bool = False, security_override: bool = False) -> dict[str, Any]:
+def apply_patch(
+    root: str | Path,
+    patch_file: str | Path,
+    approved: bool = False,
+    security_override: bool = False,
+) -> dict[str, Any]:
     project = Path(root).resolve()
     if not project.is_dir():
         raise ValueError(f"Project directory does not exist: {project}")
@@ -59,19 +72,45 @@ def apply_patch(root: str | Path, patch_file: str | Path, approved: bool = False
     content = patch.read_text(encoding="utf-8", errors="strict")
     policy = load_policy(project)
     if policy["require_approval"] and not approved:
-        return {"status": "approval_required", "applied": False, "policy_file": policy["path"], "message": "Policy requires the explicit --approve flag before applying changes."}
+        return {
+            "status": "approval_required",
+            "applied": False,
+            "policy_file": policy["path"],
+            "message": "Policy requires the explicit --approve flag before applying changes.",
+        }
     if security_override and not policy["allow_security_override"]:
-        return {"status": "security_override_denied", "applied": False, "policy_file": policy["path"], "message": "Security override is disabled by policy. Set allow_security_override = true, then explicitly pass --security-override."}
+        return {
+            "status": "security_override_denied",
+            "applied": False,
+            "policy_file": policy["path"],
+            "message": "Security override is disabled by policy. Set allow_security_override = true, then explicitly pass --security-override.",
+        }
     targets = _patch_targets(content)
-    protected = [] if security_override else [path for path in targets if any(fnmatch.fnmatchcase(path, pattern) for pattern in policy["protected_paths"])]
+    protected = (
+        []
+        if security_override
+        else [
+            path
+            for path in targets
+            if any(fnmatch.fnmatchcase(path, pattern) for pattern in policy["protected_paths"])
+        ]
+    )
     if protected:
         record(project, "apply", "blocked_protected_path", {"file_count": len(protected)})
-        return {"status": "blocked_protected_path", "applied": False, "protected_paths": protected, "message": "Patch touches a path protected by policy."}
+        return {
+            "status": "blocked_protected_path",
+            "applied": False,
+            "protected_paths": protected,
+            "message": "Patch touches a path protected by policy.",
+        }
     resolved: dict[str, Path] = {}
     snapshots: dict[str, tuple[bytes | None, int | None]] = {}
     for relative in targets:
         lexical = project / Path(*PurePosixPath(relative).parts)
-        if any((project / Path(*PurePosixPath(relative).parts[:index])).is_symlink() for index in range(1, len(PurePosixPath(relative).parts) + 1)):
+        if any(
+            (project / Path(*PurePosixPath(relative).parts[:index])).is_symlink()
+            for index in range(1, len(PurePosixPath(relative).parts) + 1)
+        ):
             raise ValueError(f"Refusing to patch through symlink: {relative}")
         target = lexical.resolve()
         if not target.is_relative_to(project):
@@ -101,6 +140,12 @@ def apply_patch(root: str | Path, patch_file: str | Path, approved: bool = False
                 rollback_errors.append(f"{relative}: {exc}")
         status = "rollback_failed" if rollback_errors else "rolled_back"
         record(project, "apply", status, {"file_count": len(targets), "failed": 1})
-        return {"status": status, "applied": False, "files": targets, "verification": verification, "rollback_errors": rollback_errors}
+        return {
+            "status": status,
+            "applied": False,
+            "files": targets,
+            "verification": verification,
+            "rollback_errors": rollback_errors,
+        }
     record(project, "apply", "applied", {"file_count": len(targets), "passed": 1})
     return {"status": "applied", "applied": True, "files": targets, "verification": verification}

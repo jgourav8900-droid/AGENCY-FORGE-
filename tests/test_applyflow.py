@@ -1,5 +1,5 @@
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 from agentforge.applyflow import apply_patch
 from agentforge.policy import load_policy
@@ -23,7 +23,9 @@ def test_apply_requires_approval_and_blocks_protected_paths(tmp_path: Path) -> N
     policy.parent.mkdir()
     policy.write_text('[policy]\nprotected_paths = ["README.md"]\n', encoding="utf-8")
     patch = tmp_path / "change.diff"
-    patch.write_text("--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-before\n+after\n", encoding="utf-8")
+    patch.write_text(
+        "--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-before\n+after\n", encoding="utf-8"
+    )
     approval = apply_patch(tmp_path, patch)
     blocked = apply_patch(tmp_path, patch, approved=True)
     assert approval["status"] == "approval_required"
@@ -34,11 +36,15 @@ def test_apply_requires_approval_and_blocks_protected_paths(tmp_path: Path) -> N
 def test_default_policy_protects_sensitive_paths(tmp_path: Path) -> None:
     policy = load_policy(tmp_path)
 
-    assert {".env", ".env.*", ".git/**", ".agentforge/**", "secrets/**"} <= set(policy["protected_paths"])
+    assert {".env", ".env.*", ".git/**", ".agentforge/**", "secrets/**"} <= set(
+        policy["protected_paths"]
+    )
     assert policy["allow_security_override"] is False
 
 
-def test_default_protected_paths_need_policy_and_per_patch_security_override(tmp_path: Path) -> None:
+def test_default_protected_paths_need_policy_and_per_patch_security_override(
+    tmp_path: Path,
+) -> None:
     _init(tmp_path)
     patch = tmp_path / "env.diff"
     patch.write_text("--- /dev/null\n+++ b/.env\n@@ -0,0 +1 @@\n+TOKEN=example\n", encoding="utf-8")
@@ -50,10 +56,14 @@ def test_default_protected_paths_need_policy_and_per_patch_security_override(tmp
 
     policy_file = tmp_path / ".agentforge" / "policy.toml"
     policy_file.parent.mkdir(exist_ok=True)
-    policy_file.write_text('[policy]\nprotected_paths = []\nallow_security_override = true\n', encoding="utf-8")
+    policy_file.write_text(
+        "[policy]\nprotected_paths = []\nallow_security_override = true\n", encoding="utf-8"
+    )
     assert ".env" in load_policy(tmp_path)["protected_paths"]
     assert apply_patch(tmp_path, patch, approved=True)["status"] == "blocked_protected_path"
-    assert apply_patch(tmp_path, patch, approved=True, security_override=True)["status"] == "applied"
+    assert (
+        apply_patch(tmp_path, patch, approved=True, security_override=True)["status"] == "applied"
+    )
 
 
 def test_apply_runs_verification_and_keeps_passing_patch(tmp_path: Path) -> None:
@@ -72,7 +82,9 @@ def test_apply_rolls_back_when_verification_fails(tmp_path: Path) -> None:
     tests.mkdir()
     (tests / "test_ok.py").write_text("def test_ok():\n    assert True\n", encoding="utf-8")
     patch = tmp_path / "broken.diff"
-    patch.write_text("--- /dev/null\n+++ b/broken.py\n@@ -0,0 +1 @@\n+def broken(:\n", encoding="utf-8")
+    patch.write_text(
+        "--- /dev/null\n+++ b/broken.py\n@@ -0,0 +1 @@\n+def broken(:\n", encoding="utf-8"
+    )
     result = apply_patch(tmp_path, patch, approved=True)
     assert result["status"] == "rolled_back"
     assert not (tmp_path / "broken.py").exists()

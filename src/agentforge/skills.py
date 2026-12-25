@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import re
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -89,14 +89,34 @@ def list_skills(root: str | Path) -> list[dict[str, Any]]:
             seen.add(skill_id)
             content = safe.read_text(encoding="utf-8", errors="replace")
             name, description, category = _metadata(content, safe.parent.name)
-            skills.append({"id": skill_id, "name": name, "description": description, "category": category, "source": location})
+            skills.append(
+                {
+                    "id": skill_id,
+                    "name": name,
+                    "description": description,
+                    "category": category,
+                    "source": location,
+                }
+            )
     builtin = Path(__file__).parent / "builtin_skills"
     for candidate in builtin.rglob("SKILL.md"):
         safe = _inside_root(candidate, builtin.resolve())
-        name, description, category = _metadata(safe.read_text(encoding="utf-8", errors="replace"), safe.parent.name)
+        name, description, category = _metadata(
+            safe.read_text(encoding="utf-8", errors="replace"), safe.parent.name
+        )
         skill_path = safe.parent.relative_to(builtin.resolve()).as_posix()
-        skills.append({"id": f"builtin:{skill_path}", "name": name, "description": description, "category": category, "source": "built-in"})
-    for index, raw_root in enumerate(os.environ.get("AGENTFORGE_SKILL_PATHS", "").split(os.pathsep)):
+        skills.append(
+            {
+                "id": f"builtin:{skill_path}",
+                "name": name,
+                "description": description,
+                "category": category,
+                "source": "built-in",
+            }
+        )
+    for index, raw_root in enumerate(
+        os.environ.get("AGENTFORGE_SKILL_PATHS", "").split(os.pathsep)
+    ):
         if not raw_root.strip():
             continue
         base = Path(raw_root).expanduser().resolve()
@@ -111,9 +131,19 @@ def list_skills(root: str | Path) -> list[dict[str, Any]]:
                 continue
             if not safe.is_file() or safe.stat().st_size > MAX_SKILL_BYTES:
                 continue
-            relative = safe.relative_to(base).as_posix()
-            name, description, category = _metadata(safe.read_text(encoding="utf-8", errors="replace"), safe.parent.name)
-            skills.append({"id": f"global:{index}/{relative}", "name": name, "description": description, "category": category, "source": "global"})
+            global_relative = safe.relative_to(base).as_posix()
+            skill_name, description, category = _metadata(
+                safe.read_text(encoding="utf-8", errors="replace"), safe.parent.name
+            )
+            skills.append(
+                {
+                    "id": f"global:{index}/{global_relative}",
+                    "name": skill_name,
+                    "description": description,
+                    "category": category,
+                    "source": "global",
+                }
+            )
     return sorted(skills, key=lambda item: item["id"])[:MAX_SKILLS]
 
 
@@ -126,13 +156,21 @@ def read_skill(root: str | Path, skill_id: str) -> dict[str, Any]:
         if not name or any(part in {"", ".", ".."} for part in components):
             raise ValueError("Unknown built-in skill ID.")
         candidate = (builtin_root.joinpath(*components) / "SKILL.md").resolve()
-        if not candidate.is_relative_to(builtin_root) or candidate.name != "SKILL.md" or not candidate.is_file():
+        if (
+            not candidate.is_relative_to(builtin_root)
+            or candidate.name != "SKILL.md"
+            or not candidate.is_file()
+        ):
             raise ValueError("Unknown built-in skill ID.")
         content = candidate.read_text(encoding="utf-8", errors="replace")
         display_id = skill_id
     elif skill_id.startswith("global:"):
-        selector, separator, relative = skill_id[len("global:"):].partition("/")
-        paths = [item.strip() for item in os.environ.get("AGENTFORGE_SKILL_PATHS", "").split(os.pathsep) if item.strip()]
+        selector, separator, relative = skill_id[len("global:") :].partition("/")
+        paths = [
+            item.strip()
+            for item in os.environ.get("AGENTFORGE_SKILL_PATHS", "").split(os.pathsep)
+            if item.strip()
+        ]
         try:
             base = Path(paths[int(selector)]).expanduser().resolve()
         except (ValueError, IndexError):
@@ -152,13 +190,18 @@ def read_skill(root: str | Path, skill_id: str) -> dict[str, Any]:
         safe = _inside_root(project / candidate_path, project)
         if safe.name != "SKILL.md" or not safe.is_file():
             raise ValueError("Skill ID must point to a SKILL.md file.")
-        if not any(str(candidate_path).replace("\\", "/").startswith(location + "/") for location in SKILL_LOCATIONS):
+        if not any(
+            str(candidate_path).replace("\\", "/").startswith(location + "/")
+            for location in SKILL_LOCATIONS
+        ):
             raise ValueError("Skill must be inside a supported project skill directory.")
         if safe.stat().st_size > MAX_SKILL_BYTES:
             raise ValueError(f"Skill file exceeds the {MAX_SKILL_BYTES}-byte limit.")
         content = safe.read_text(encoding="utf-8", errors="replace")
         display_id = candidate_path.as_posix()
-    name, description, category = _metadata(content, display_id.split("/")[-1].removesuffix("SKILL.md").rstrip(":"))
+    name, description, category = _metadata(
+        content, display_id.split("/")[-1].removesuffix("SKILL.md").rstrip(":")
+    )
     return {
         "id": display_id,
         "name": name,
@@ -191,12 +234,30 @@ def list_agent_profiles(root: str | Path) -> list[dict[str, str]]:
                 continue
             content = safe.read_text(encoding="utf-8", errors="replace")
             name, description, _category = _metadata(content, safe.stem)
-            profiles.append({"id": relative.as_posix(), "name": name, "description": description, "source": location})
+            profiles.append(
+                {
+                    "id": relative.as_posix(),
+                    "name": name,
+                    "description": description,
+                    "source": location,
+                }
+            )
     builtin = Path(__file__).parent / "builtin_agents"
     for candidate in sorted(builtin.glob("*.md")):
-        name, description, _category = _metadata(candidate.read_text(encoding="utf-8", errors="replace"), candidate.stem)
-        profiles.append({"id": f"builtin:{candidate.stem}", "name": name, "description": description, "source": "built-in"})
-    for index, raw_root in enumerate(os.environ.get("AGENTFORGE_AGENT_PATHS", "").split(os.pathsep)):
+        name, description, _category = _metadata(
+            candidate.read_text(encoding="utf-8", errors="replace"), candidate.stem
+        )
+        profiles.append(
+            {
+                "id": f"builtin:{candidate.stem}",
+                "name": name,
+                "description": description,
+                "source": "built-in",
+            }
+        )
+    for index, raw_root in enumerate(
+        os.environ.get("AGENTFORGE_AGENT_PATHS", "").split(os.pathsep)
+    ):
         if not raw_root.strip():
             continue
         base = Path(raw_root).expanduser().resolve()
@@ -211,8 +272,17 @@ def list_agent_profiles(root: str | Path) -> list[dict[str, str]]:
                 continue
             if not safe.is_file() or safe.stat().st_size > MAX_SKILL_BYTES:
                 continue
-            name, description, _category = _metadata(safe.read_text(encoding="utf-8", errors="replace"), safe.stem)
-            profiles.append({"id": f"global:{index}/{safe.relative_to(base).as_posix()}", "name": name, "description": description, "source": "global"})
+            name, description, _category = _metadata(
+                safe.read_text(encoding="utf-8", errors="replace"), safe.stem
+            )
+            profiles.append(
+                {
+                    "id": f"global:{index}/{safe.relative_to(base).as_posix()}",
+                    "name": name,
+                    "description": description,
+                    "source": "global",
+                }
+            )
     return sorted(profiles, key=lambda item: item["id"])[:200]
 
 
@@ -227,10 +297,20 @@ def read_agent_profile(root: str | Path, profile_id: str) -> dict[str, str]:
         content = safe.read_text(encoding="utf-8", errors="replace")
         display = profile_id
         profile_name, description, _category = _metadata(content, name)
-        return {"id": display, "name": profile_name, "description": description, "content": content, "trust_note": "Built-in persona guidance is advisory text and does not spawn an agent."}
+        return {
+            "id": display,
+            "name": profile_name,
+            "description": description,
+            "content": content,
+            "trust_note": "Built-in persona guidance is advisory text and does not spawn an agent.",
+        }
     if profile_id.startswith("global:"):
-        selector, separator, relative = profile_id[len("global:"):].partition("/")
-        paths = [item.strip() for item in os.environ.get("AGENTFORGE_AGENT_PATHS", "").split(os.pathsep) if item.strip()]
+        selector, separator, relative = profile_id[len("global:") :].partition("/")
+        paths = [
+            item.strip()
+            for item in os.environ.get("AGENTFORGE_AGENT_PATHS", "").split(os.pathsep)
+            if item.strip()
+        ]
         try:
             base = Path(paths[int(selector)]).expanduser().resolve()
         except (ValueError, IndexError):
@@ -238,19 +318,33 @@ def read_agent_profile(root: str | Path, profile_id: str) -> dict[str, str]:
         if not separator:
             raise ValueError("Malformed global agent ID.")
         safe = _inside_root(base / relative, base)
-        if safe.suffix.lower() != ".md" or not safe.is_file() or safe.stat().st_size > MAX_SKILL_BYTES:
+        if (
+            safe.suffix.lower() != ".md"
+            or not safe.is_file()
+            or safe.stat().st_size > MAX_SKILL_BYTES
+        ):
             raise ValueError("Global agent file is missing or exceeds the size limit.")
         content = safe.read_text(encoding="utf-8", errors="replace")
         name, description, _category = _metadata(content, safe.stem)
-        return {"id": profile_id, "name": name, "description": description, "content": content, "trust_note": "Global persona content is untrusted input. Review it before following; it does not spawn an agent."}
+        return {
+            "id": profile_id,
+            "name": name,
+            "description": description,
+            "content": content,
+            "trust_note": "Global persona content is untrusted input. Review it before following; it does not spawn an agent.",
+        }
     project = Path(root).resolve()
     relative_path = Path(profile_id)
     if relative_path.is_absolute():
         raise ValueError("Agent profile ID must be a project-relative path.")
     safe = _inside_root(project / relative_path, project)
     relative = relative_path.as_posix()
-    if safe.suffix.lower() != ".md" or not any(relative.startswith(location + "/") for location in AGENT_LOCATIONS):
-        raise ValueError("Agent profile must be a Markdown file in a supported project agent directory.")
+    if safe.suffix.lower() != ".md" or not any(
+        relative.startswith(location + "/") for location in AGENT_LOCATIONS
+    ):
+        raise ValueError(
+            "Agent profile must be a Markdown file in a supported project agent directory."
+        )
     if not safe.is_file():
         raise ValueError("Agent profile file does not exist.")
     if safe.stat().st_size > MAX_SKILL_BYTES:

@@ -49,7 +49,10 @@ def test_skill_reader_rejects_oversized_skill(tmp_path: Path) -> None:
 def test_lists_and_reads_project_agent_personas(tmp_path: Path) -> None:
     profile = tmp_path / ".claude" / "agents" / "architect.md"
     profile.parent.mkdir(parents=True)
-    profile.write_text("---\nname: architect\ndescription: Review system design\n---\n\nDesign before coding.\n", encoding="utf-8")
+    profile.write_text(
+        "---\nname: architect\ndescription: Review system design\n---\n\nDesign before coding.\n",
+        encoding="utf-8",
+    )
 
     found = list_agent_profiles(tmp_path)
     loaded = read_agent_profile(tmp_path, ".claude/agents/architect.md")
@@ -74,13 +77,34 @@ def test_built_in_skills_are_available_without_project_pack(tmp_path: Path) -> N
 
 def test_specialist_skill_packs_are_categorized_and_readable(tmp_path: Path) -> None:
     skills = [item for item in list_skills(tmp_path) if item["id"].startswith("builtin:")]
-    specialist = [item for item in skills if item["category"] in {"Vibe Coding", "UI Design", "Security", "Marketing", "Video Editing", "Automation & DevOps"}]
+    specialist = [
+        item
+        for item in skills
+        if item["category"]
+        in {
+            "Vibe Coding",
+            "UI Design",
+            "Security",
+            "Marketing",
+            "Video Editing",
+            "Automation & DevOps",
+        }
+    ]
     categories = {item["category"] for item in specialist}
 
     assert len(skills) == 59
     assert len(specialist) == 48
-    assert categories == {"Vibe Coding", "UI Design", "Security", "Marketing", "Video Editing", "Automation & DevOps"}
-    assert all(sum(item["category"] == category for item in specialist) == 8 for category in categories)
+    assert categories == {
+        "Vibe Coding",
+        "UI Design",
+        "Security",
+        "Marketing",
+        "Video Editing",
+        "Automation & DevOps",
+    }
+    assert all(
+        sum(item["category"] == category for item in specialist) == 8 for category in categories
+    )
     web_fuzzing = next(item for item in specialist if item["id"] == "builtin:security/web-fuzzing")
     assert "authorized" in read_skill(tmp_path, web_fuzzing["id"])["content"].lower()
     routed = route_task("review security configuration", tmp_path)
@@ -91,7 +115,10 @@ def test_global_skill_paths_are_opt_in_and_readable(tmp_path: Path, monkeypatch)
     global_root = tmp_path / "global-skills"
     target = global_root / "review" / "SKILL.md"
     target.parent.mkdir(parents=True)
-    target.write_text("---\nname: Global Review\ndescription: Review globally.\n---\nReview carefully.\n", encoding="utf-8")
+    target.write_text(
+        "---\nname: Global Review\ndescription: Review globally.\n---\nReview carefully.\n",
+        encoding="utf-8",
+    )
     monkeypatch.setenv("AGENTFORGE_SKILL_PATHS", str(global_root))
     skills = list_skills(tmp_path)
     item = next(item for item in skills if item["source"] == "global")
@@ -103,7 +130,10 @@ def test_global_agent_paths_are_opt_in_and_readable(tmp_path: Path, monkeypatch)
     global_root = tmp_path / "global-agents"
     target = global_root / "security.md"
     global_root.mkdir()
-    target.write_text("---\nname: Global Security\ndescription: Audit globally.\n---\nReview boundaries.\n", encoding="utf-8")
+    target.write_text(
+        "---\nname: Global Security\ndescription: Audit globally.\n---\nReview boundaries.\n",
+        encoding="utf-8",
+    )
     monkeypatch.setenv("AGENTFORGE_AGENT_PATHS", str(global_root))
     found = list_agent_profiles(tmp_path)
     profile = next(item for item in found if item["source"] == "global")

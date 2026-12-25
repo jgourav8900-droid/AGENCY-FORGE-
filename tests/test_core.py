@@ -2,7 +2,15 @@ from pathlib import Path
 
 import pytest
 
-from agentforge.core import check_project, draft_plan, inspect_project, project_files, review_project, run_verification, verification_plan
+from agentforge.core import (
+    check_project,
+    draft_plan,
+    inspect_project,
+    project_files,
+    review_project,
+    run_verification,
+    verification_plan,
+)
 
 
 def test_inspect_detects_technology_and_ignores_build_dirs(tmp_path: Path) -> None:
@@ -40,7 +48,13 @@ def test_check_reports_missing_basics(tmp_path: Path) -> None:
     codes = {finding["code"] for finding in result["findings"]}
 
     assert result["status"] == "review"
-    assert {"not_git_repo", "missing_readme", "missing_license", "missing_ignore_file", "no_test_directory"} <= codes
+    assert {
+        "not_git_repo",
+        "missing_readme",
+        "missing_license",
+        "missing_ignore_file",
+        "no_test_directory",
+    } <= codes
 
 
 def test_check_returns_ok_for_complete_project(tmp_path: Path) -> None:
@@ -90,13 +104,30 @@ def test_verification_plan_suggests_commands_without_running(tmp_path: Path) -> 
 
     assert result["executed"] is False
     assert [item["command"] for item in result["commands"]] == [
-        ["python", "-m", "compileall", "-q", "-x", r"(?:^|[\\/])(?:\.git|\.venv|venv|node_modules|__pycache__|\.mypy_cache|\.pytest_cache|dist|build)(?:[\\/]|$)", "."],
+        [
+            "python",
+            "-m",
+            "compileall",
+            "-q",
+            "-x",
+            r"(?:^|[\\/])(?:\.git|\.venv|venv|node_modules|__pycache__|\.mypy_cache|\.pytest_cache|dist|build)(?:[\\/]|$)",
+            ".",
+        ],
         ["python", "-m", "pytest"],
     ]
 
 
 def test_inspect_and_verification_cover_additional_ecosystems(tmp_path: Path) -> None:
-    for filename in ("pom.xml", "build.gradle", "Demo.csproj", "Gemfile", "Rakefile", "Dockerfile", "compose.yaml", "main.tf"):
+    for filename in (
+        "pom.xml",
+        "build.gradle",
+        "Demo.csproj",
+        "Gemfile",
+        "Rakefile",
+        "Dockerfile",
+        "compose.yaml",
+        "main.tf",
+    ):
         (tmp_path / filename).write_text("", encoding="utf-8")
 
     overview = inspect_project(tmp_path)
@@ -104,7 +135,16 @@ def test_inspect_and_verification_cover_additional_ecosystems(tmp_path: Path) ->
     labels = {item["label"] for item in plan["commands"]}
 
     assert {"Java", ".NET", "Ruby", "Docker", "Terraform"} <= set(overview["technologies"])
-    assert {"Run Maven tests", "Run Gradle tests", "Run .NET tests", "Run Ruby tests", "Validate Docker Compose configuration", "Check Dockerfile build configuration", "Check Terraform formatting", "Validate Terraform configuration"} <= labels
+    assert {
+        "Run Maven tests",
+        "Run Gradle tests",
+        "Run .NET tests",
+        "Run Ruby tests",
+        "Validate Docker Compose configuration",
+        "Check Dockerfile build configuration",
+        "Check Terraform formatting",
+        "Validate Terraform configuration",
+    } <= labels
     assert plan["executed"] is False
 
 

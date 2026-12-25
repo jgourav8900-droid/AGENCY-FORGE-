@@ -9,7 +9,9 @@ from mcp import Client, StdioServerParameters
 
 def test_mcp_stdio_tool_and_prompt_roundtrip(tmp_path: Path) -> None:
     (tmp_path / "pyproject.toml").write_text("[project]\nname='sample'\n", encoding="utf-8")
-    (tmp_path / "app.py").write_text("def check():\n    return True\n\ndef run():\n    return check()\n", encoding="utf-8")
+    (tmp_path / "app.py").write_text(
+        "def check():\n    return True\n\ndef run():\n    return check()\n", encoding="utf-8"
+    )
     env = os.environ.copy()
     env["AGENTFORGE_ROOT"] = str(tmp_path)
     source = str(Path(__file__).resolve().parents[1] / "src")
@@ -35,9 +37,13 @@ def test_mcp_stdio_tool_and_prompt_roundtrip(tmp_path: Path) -> None:
             assert result.is_error is False
             assert json.loads(result.content[0].text)["project"]["technologies"] == ["Python"]
             assert skill_result.is_error is False
-            assert any(skill["id"] == "builtin:tdd" for skill in json.loads(skill_result.content[0].text))
+            assert any(
+                skill["id"] == "builtin:tdd" for skill in json.loads(skill_result.content[0].text)
+            )
             assert agent_result.is_error is False
-            assert any(agent["id"] == "builtin:qa" for agent in json.loads(agent_result.content[0].text))
+            assert any(
+                agent["id"] == "builtin:qa" for agent in json.loads(agent_result.content[0].text)
+            )
             assert graph_result.is_error is False
             assert len(json.loads(graph_result.content[0].text)["symbols"]) == 2
             assert prompt.messages

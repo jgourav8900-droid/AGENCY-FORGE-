@@ -26,7 +26,9 @@ def test_review_json_output(tmp_path: Path, monkeypatch, capsys) -> None:
     assert '"checks"' in output
 
 
-def test_verify_only_lists_commands_unless_run_flag_is_present(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_verify_only_lists_commands_unless_run_flag_is_present(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
     (tmp_path / "go.mod").write_text("module example\n", encoding="utf-8")
     monkeypatch.setattr("sys.argv", ["agentforge", "verify", str(tmp_path)])
     main()

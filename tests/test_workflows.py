@@ -35,6 +35,8 @@ def test_specialist_matching_normalizes_synonyms_and_finds_project_roles(tmp_pat
 
     assert any(role["profile_id"] == "builtin:security" for role in workflow["roles"])
     assert any(role["profile_id"] == "builtin:qa" for role in workflow["roles"])
-    custom = [role for role in workflow["roles"] if role["profile_id"] == ".agents/agents/threat-model.md"]
+    custom = [
+        role for role in workflow["roles"] if role["profile_id"] == ".agents/agents/threat-model.md"
+    ]
     assert {role["stage"] for role in custom} == {"analysis", "review"}
     assert all(role["matched_terms"] for role in custom)

@@ -1,9 +1,12 @@
 """Reproducible local cold/warm SQLite graph indexing benchmark."""
+
 from __future__ import annotations
+
 import argparse
 import tempfile
 import time
 from pathlib import Path
+
 from agentforge.graph_index import index_graph
 
 
@@ -16,7 +19,9 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="agentforge-bench-") as temp:
         root = Path(temp)
         for number in range(args.files):
-            (root / f"module_{number:05}.py").write_text(f"def symbol_{number}(value):\n    return value + {number}\n", encoding="utf-8")
+            (root / f"module_{number:05}.py").write_text(
+                f"def symbol_{number}(value):\n    return value + {number}\n", encoding="utf-8"
+            )
         started = time.perf_counter()
         cold = index_graph(root)
         cold_seconds = time.perf_counter() - started
@@ -24,7 +29,9 @@ def main() -> None:
         warm = index_graph(root)
         warm_seconds = time.perf_counter() - started
     print(f"files={args.files} cold_seconds={cold_seconds:.3f} warm_seconds={warm_seconds:.3f}")
-    print(f"cold_indexed={cold['indexed']} warm_reused={warm['reused']} python={__import__('sys').version.split()[0]} platform={__import__('platform').platform()}")
+    print(
+        f"cold_indexed={cold['indexed']} warm_reused={warm['reused']} python={__import__('sys').version.split()[0]} platform={__import__('platform').platform()}"
+    )
 
 
 if __name__ == "__main__":

@@ -4,6 +4,26 @@
 
 AgentForge is a local-first engineering workbench. It provides project discovery, a static code graph, durable project memory, categorized workflows, verification plans, and approval-gated patch application. The connected AI host supplies model reasoning, delegates role cards when it supports agents, executes approved work, and gathers results; AgentForge provides the evidence, tools, and orchestration contract.
 
+### Quick install
+
+```bash
+uv tool install "agentforge-workbench[mcp,codegraph,postgres]"
+agentforge inspect .
+```
+
+To start the MCP server directly, use `uvx --from "agentforge-workbench[mcp,codegraph,postgres]" agentforge-mcp`. Installing only the MCP server is `uvx --from "agentforge-workbench[mcp]" agentforge-mcp`. The distribution is named `agentforge-workbench`; `uvx agentforge-mcp` alone would try to find a separate distribution with that name.
+
+### Sample graph benchmark
+
+One synthetic run on the maintainer's Windows 11 machine (Python 3.15.3), with 1,000 Python files:
+
+| Run | Result |
+| --- | ---: |
+| Cold graph index | 0.873 s |
+| Warm incremental index | 0.154 s |
+
+These are single-machine sample measurements, not a cross-platform performance guarantee. Run `python benchmarks/index_graph.py --files 1000` to repeat locally.
+
 ## What it does
 
 - `agentforge init` creates a small `AGENTFORGE.md` project guide.
@@ -111,7 +131,7 @@ agentforge plan "Add CSV export" --root ./my-app --out .agentforge/plans/csv-exp
 
 `check` reports findings with severity and a suggested next step. `verify` only proposes commands unless `--run` is present. It detects Python compile/test commands, scripts listed in a Node `package.json`, Rust test/lint commands, Go test/vet commands, Maven/Gradle, .NET, Ruby, Dockerfile/Compose checks, and Terraform format/validation. Some checks require the matching SDK or recent Docker BuildKit. Running verification can execute project-defined code; review the command list before opting in. AgentForge does not install dependencies or send project data to a model. JSON output is intended for agents and automation.
 
-`graph` supports Python without extra packages and JavaScript, TypeScript/TSX, Go, Rust, Java, and C# through the optional tree-sitter extra. It stores a content-hash incremental index at `.agentforge/graph.db`; use `--impact` for a static affected-caller/importer estimate and `--search` for local FTS symbol/docstring search. Tree-sitter grammar files can download on first use; run `agentforge graph --warmup` while online before offline use. Static analysis can miss dynamic dispatch, aliases, reflection, and generated code. `skill` and `agent` read project-local instructions but never execute their scripts or spawn agents. See [Plugin integrations](PLUGIN_INTEGRATIONS.md) for how AgentForge composes with specialist plugins and skill libraries.
+`graph` supports Python without extra packages and JavaScript, TypeScript/TSX, Go, Rust, Java, and C# through the optional `codegraph` extra. It stores a content-hash incremental index at `.agentforge/graph.db`; use `--impact` for a static affected-caller/importer estimate and `--search` for local FTS symbol/docstring search. Tree-sitter grammar files can download on first use; run `agentforge graph --warmup` while online before offline use. If a grammar cannot be downloaded, connect to the network and retry `agentforge graph --warmup`, then rerun graphing. Static analysis can miss dynamic dispatch, aliases, reflection, and generated code. `skill` and `agent` read project-local instructions but never execute their scripts or spawn agents. See [Plugin integrations](PLUGIN_INTEGRATIONS.md) for how AgentForge composes with specialist plugins and skill libraries.
 
 `agentforge prepare "goal"` returns a compact task packet with project checks, matching local skills and personas, graph context, verification suggestions, and a draft plan. The MCP server exposes the same feature as `prepare_task`. It indexes local source into SQLite, but does not edit project source or execute commands.
 
@@ -123,7 +143,9 @@ Fifty-nine starter skills ship with the package: eleven core engineering skills 
 
 Set `AGENTFORGE_AGENT_PATHS` the same way to opt in to global Markdown personas. These files are advisory text; AgentForge does not start separate agents.
 
-For database access, set `AGENTFORGE_DSN` to a SQLite file path or PostgreSQL DSN. Install PostgreSQL support with `python -m pip install -e ".[postgres]"`. `db-inspect` returns schema objects and can explain a `SELECT`/`WITH` query. `db-query` accepts one bounded read query by default. Writes require `allow_database_writes = true` in `.agentforge/policy.toml`, `--write`, and `--approve`; AgentForge uses a transaction and never stores the DSN. Use a least-privilege database role as an additional guard.
+Optional dependency groups are independent: `[mcp]` installs the MCP server SDK, `[codegraph]` installs Tree-sitter language parsers, and `[postgres]` installs the PostgreSQL driver. Install any combination with `python -m pip install -e ".[mcp,codegraph,postgres]"`; `[dev]` includes test, MCP, Tree-sitter, Ruff, and mypy dependencies.
+
+For database access, set `AGENTFORGE_DSN` to a SQLite file path or PostgreSQL DSN. Install PostgreSQL support with `python -m pip install -e ".[postgres]"`. If it is unset, the command reports `Set the AGENTFORGE_DSN environment variable`; set it in the process environment and retry. `db-inspect` returns schema objects and can explain a `SELECT`/`WITH` query. `db-query` accepts one bounded read query by default. Writes require `allow_database_writes = true` in `.agentforge/policy.toml`, `--write`, and `--approve`; AgentForge uses a transaction and never stores the DSN. Use a least-privilege database role as an additional guard.
 
 The `writing` command detects named formulaic phrases, filler, word choice, and long sentences while skipping code fences and links. `--propose-rewrite` returns a separate low-risk phrase-edit proposal and never changes the source. Context and voice still need a human or connected model review.
 

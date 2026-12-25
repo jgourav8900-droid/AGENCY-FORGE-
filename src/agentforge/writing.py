@@ -1,18 +1,48 @@
 """Local prose review suggestions; no text is changed automatically."""
+
 from __future__ import annotations
+
 import re
 from pathlib import Path
 from typing import Any
 
 FILLER = {"actually", "basically", "clearly", "definitely", "obviously", "simply", "very", "really"}
 PATTERNS = [
-    ("meta_preface", re.compile(r"\b(?:it is|it's) (?:important|worth|interesting) to note that\b", re.I), "Remove the preface and state the point directly."),
-    ("empty_conclusion", re.compile(r"\b(?:in conclusion|to summarize|to sum up)\b[:,]?\s*", re.I), "Remove the announcement and keep the conclusion itself."),
-    ("formulaic_transition", re.compile(r"\b(?:furthermore|moreover|additionally)\b[:,]?\s*", re.I), "Use a direct transition or connect the ideas without a signpost."),
-    ("false_contrast", re.compile(r"\bnot only\b.*?\bbut also\b", re.I), "Check whether the paired contrast adds meaning; state the two facts plainly if not."),
-    ("corporate_verb", re.compile(r"\b(?:utilize|leverage|foster)\b", re.I), "Prefer a plain verb such as use, support, or help when it keeps the meaning."),
-    ("inflated_metaphor", re.compile(r"\b(?:landscape|tapestry|realm|pivotal|transformative)\b", re.I), "Replace broad emphasis with the specific thing that changed."),
-    ("vague_quantity", re.compile(r"\b(?:various|numerous|a wide range of)\b", re.I), "Name the items or give a count when the source supports it."),
+    (
+        "meta_preface",
+        re.compile(r"\b(?:it is|it's) (?:important|worth|interesting) to note that\b", re.I),
+        "Remove the preface and state the point directly.",
+    ),
+    (
+        "empty_conclusion",
+        re.compile(r"\b(?:in conclusion|to summarize|to sum up)\b[:,]?\s*", re.I),
+        "Remove the announcement and keep the conclusion itself.",
+    ),
+    (
+        "formulaic_transition",
+        re.compile(r"\b(?:furthermore|moreover|additionally)\b[:,]?\s*", re.I),
+        "Use a direct transition or connect the ideas without a signpost.",
+    ),
+    (
+        "false_contrast",
+        re.compile(r"\bnot only\b.*?\bbut also\b", re.I),
+        "Check whether the paired contrast adds meaning; state the two facts plainly if not.",
+    ),
+    (
+        "corporate_verb",
+        re.compile(r"\b(?:utilize|leverage|foster)\b", re.I),
+        "Prefer a plain verb such as use, support, or help when it keeps the meaning.",
+    ),
+    (
+        "inflated_metaphor",
+        re.compile(r"\b(?:landscape|tapestry|realm|pivotal|transformative)\b", re.I),
+        "Replace broad emphasis with the specific thing that changed.",
+    ),
+    (
+        "vague_quantity",
+        re.compile(r"\b(?:various|numerous|a wide range of)\b", re.I),
+        "Name the items or give a count when the source supports it.",
+    ),
 ]
 REPLACEMENTS = [
     (re.compile(r"\bdue to the fact that\b", re.I), "because"),
@@ -58,19 +88,45 @@ def review_writing(path: str | Path, propose_rewrite: bool = False) -> dict[str,
         for sentence in re.split(r"(?<=[.!?])\s+", scan):
             words = re.findall(r"\b[\w'-]+\b", sentence)
             if len(words) > 42:
-                findings.append({"line": number, "code": "long_sentence", "message": f"This sentence has {len(words)} words; consider splitting it."})
+                findings.append(
+                    {
+                        "line": number,
+                        "code": "long_sentence",
+                        "message": f"This sentence has {len(words)} words; consider splitting it.",
+                    }
+                )
         found = sorted({word.lower().strip(".,:;!?()[]{}\"'") for word in line_words} & FILLER)
         if found:
-            findings.append({"line": number, "code": "filler_word", "message": "Review filler word(s): " + ", ".join(found)})
+            findings.append(
+                {
+                    "line": number,
+                    "code": "filler_word",
+                    "message": "Review filler word(s): " + ", ".join(found),
+                }
+            )
         for code, pattern, message in PATTERNS:
             match = pattern.search(scan)
             if match:
-                findings.append({"line": number, "code": code, "matched_text": match.group(0).strip(), "message": message})
-    result = {"file": str(source), "findings": findings, "changed_file": False, "note": "Heuristic review only. It does not infer authorship; check false positives and preserve the writer's voice and facts."}
+                findings.append(
+                    {
+                        "line": number,
+                        "code": code,
+                        "matched_text": match.group(0).strip(),
+                        "message": message,
+                    }
+                )
+    result = {
+        "file": str(source),
+        "findings": findings,
+        "changed_file": False,
+        "note": "Heuristic review only. It does not infer authorship; check false positives and preserve the writer's voice and facts.",
+    }
     if propose_rewrite:
         proposed = content
         for pattern, replacement in REPLACEMENTS:
             proposed = pattern.sub(replacement, proposed)
         result["proposed_text"] = proposed
-        result["rewrite_note"] = "Only low-risk phrase substitutions were proposed. The source file was not changed; inspect the result before using it."
+        result["rewrite_note"] = (
+            "Only low-risk phrase substitutions were proposed. The source file was not changed; inspect the result before using it."
+        )
     return result

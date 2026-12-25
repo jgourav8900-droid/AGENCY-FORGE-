@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from agentforge.core import run_verification
 from agentforge.policy import check_commands, load_policy
 
 
@@ -13,7 +12,9 @@ def test_policy_blocks_unlisted_and_missing_required_verification(tmp_path: Path
     )
     plan = [{"label": "Run Python tests", "command": ["python", "-m", "pytest"]}]
     assert check_commands(tmp_path, plan)["allowed"]
-    assert not check_commands(tmp_path, plan + [{"label": "Extra", "command": ["rm", "-rf", "."]}])["allowed"]
+    assert not check_commands(tmp_path, plan + [{"label": "Extra", "command": ["rm", "-rf", "."]}])[
+        "allowed"
+    ]
 
 
 def test_malformed_policy_fails_closed(tmp_path: Path) -> None:

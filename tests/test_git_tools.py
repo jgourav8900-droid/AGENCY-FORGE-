@@ -1,5 +1,5 @@
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 from agentforge.git_tools import changed_files, diff_impact, pr_summary
 
@@ -13,10 +13,14 @@ def test_git_diff_impact_and_pr_summary_cover_worktree_and_untracked(tmp_path: P
     _git(tmp_path, "config", "user.name", "Test User")
     _git(tmp_path, "config", "user.email", "test@example.invalid")
     (tmp_path / "lib.py").write_text("def normalize(value):\n    return value\n", encoding="utf-8")
-    (tmp_path / "app.py").write_text("from lib import normalize\ndef run(x):\n    return normalize(x)\n", encoding="utf-8")
+    (tmp_path / "app.py").write_text(
+        "from lib import normalize\ndef run(x):\n    return normalize(x)\n", encoding="utf-8"
+    )
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-m", "initial")
-    (tmp_path / "lib.py").write_text("def normalize(value):\n    return value.strip()\n", encoding="utf-8")
+    (tmp_path / "lib.py").write_text(
+        "def normalize(value):\n    return value.strip()\n", encoding="utf-8"
+    )
     (tmp_path / "new.py").write_text("def added():\n    return True\n", encoding="utf-8")
 
     changed = changed_files(tmp_path)

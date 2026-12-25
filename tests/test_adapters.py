@@ -1,12 +1,12 @@
-from pathlib import Path
 import sqlite3
+from pathlib import Path
 
 import pytest
 
 from agentforge.dbinspect import inspect_database, query_database
+from agentforge.skills import list_agent_profiles, read_agent_profile
 from agentforge.tasks import route_task
 from agentforge.writing import review_writing
-from agentforge.skills import list_agent_profiles, read_agent_profile
 
 
 def test_sqlite_inspector_is_read_only_and_explains_select(tmp_path: Path, monkeypatch) -> None:
@@ -39,13 +39,29 @@ def test_database_query_read_and_write_policy_gates(tmp_path: Path, monkeypatch)
     read = query_database("sqlite", "SELECT name FROM sqlite_master", "AF_QUERY_DSN", root=tmp_path)
     assert read["read_only"] is True
     with pytest.raises(ValueError, match="disabled by policy"):
-        query_database("sqlite", "INSERT INTO items VALUES ('x')", "AF_QUERY_DSN", write=True, approved=True, root=tmp_path)
+        query_database(
+            "sqlite",
+            "INSERT INTO items VALUES ('x')",
+            "AF_QUERY_DSN",
+            write=True,
+            approved=True,
+            root=tmp_path,
+        )
     policy = tmp_path / ".agentforge" / "policy.toml"
     policy.parent.mkdir()
     policy.write_text("[policy]\nallow_database_writes = true\n", encoding="utf-8")
     with pytest.raises(ValueError, match="--approve"):
-        query_database("sqlite", "INSERT INTO items VALUES ('x')", "AF_QUERY_DSN", write=True, root=tmp_path)
-    write = query_database("sqlite", "INSERT INTO items VALUES ('x')", "AF_QUERY_DSN", write=True, approved=True, root=tmp_path)
+        query_database(
+            "sqlite", "INSERT INTO items VALUES ('x')", "AF_QUERY_DSN", write=True, root=tmp_path
+        )
+    write = query_database(
+        "sqlite",
+        "INSERT INTO items VALUES ('x')",
+        "AF_QUERY_DSN",
+        write=True,
+        approved=True,
+        root=tmp_path,
+    )
     assert write["committed"] is True
     assert write["rows_affected"] == 1
 

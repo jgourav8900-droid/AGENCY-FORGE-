@@ -10,24 +10,31 @@ try:
 except ImportError as exc:  # pragma: no cover - depends on optional extra
     raise SystemExit('Install the plugin extra first: python -m pip install -e ".[mcp]"') from exc
 
+from .applyflow import apply_patch as _apply_patch
 from .core import check_project as _check_project
 from .core import draft_plan as _draft_plan
 from .core import inspect_project as _inspect_project
 from .core import review_project as _review_project
+from .core import to_json
 from .core import verification_plan as _verification_plan
-from .graph_index import load_graph as _load_graph, impact_analysis as _impact_analysis, search_symbols as _search_symbols
-from .tasks import prepare_task as _prepare_task, route_task as _route_task
-from .git_tools import diff_impact as _diff_impact, pr_summary as _pr_summary
-from .dbinspect import inspect_database as _inspect_database, query_database as _query_database
-from .writing import review_writing as _review_writing
-from .applyflow import apply_patch as _apply_patch
-from .workflows import plan_agent_workflow as _plan_agent_workflow
-from .memory import add_memory as _add_memory, delete_memory as _delete_memory, list_memories as _list_memories, search_memories as _search_memories
-from .skills import list_skills as _list_skills
+from .dbinspect import inspect_database as _inspect_database
+from .dbinspect import query_database as _query_database
+from .git_tools import diff_impact as _diff_impact
+from .git_tools import pr_summary as _pr_summary
+from .graph_index import impact_analysis as _impact_analysis
+from .graph_index import load_graph as _load_graph
+from .memory import add_memory as _add_memory
+from .memory import delete_memory as _delete_memory
+from .memory import list_memories as _list_memories
+from .memory import search_memories as _search_memories
 from .skills import list_agent_profiles as _list_agent_profiles
+from .skills import list_skills as _list_skills
 from .skills import read_agent_profile as _read_agent_profile
 from .skills import read_skill as _read_skill
-from .core import to_json
+from .tasks import prepare_task as _prepare_task
+from .tasks import route_task as _route_task
+from .workflows import plan_agent_workflow as _plan_agent_workflow
+from .writing import review_writing as _review_writing
 
 mcp = MCPServer("AgentForge")
 PROJECT_ROOT = Path(os.environ.get("AGENTFORGE_ROOT", ".")).resolve()
@@ -80,7 +87,9 @@ def prepare_task(goal: str, root: str = ".") -> str:
 
 
 @mcp.tool()
-def remember_project_learning(title: str, content: str, tags: list[str] | None = None, root: str = ".") -> str:
+def remember_project_learning(
+    title: str, content: str, tags: list[str] | None = None, root: str = "."
+) -> str:
     """Explicitly save a reusable engineering decision or lesson inside the configured project."""
     return to_json(_add_memory(_safe_root(root), title, content, tags))
 
@@ -143,7 +152,18 @@ def code_graph(root: str = ".") -> str:
 def find_callers(symbol: str, root: str = ".") -> str:
     """Find static call sites for a symbol; dynamic dispatch may not be represented."""
     graph = _load_graph(_safe_root(root))
-    return to_json({"symbol": symbol, "callers": [e for e in graph["calls"] if e["callee"] == symbol or e["callee"].endswith("." + symbol) or (e.get("resolved_to") or "").endswith("::" + symbol)]})
+    return to_json(
+        {
+            "symbol": symbol,
+            "callers": [
+                e
+                for e in graph["calls"]
+                if e["callee"] == symbol
+                or e["callee"].endswith("." + symbol)
+                or (e.get("resolved_to") or "").endswith("::" + symbol)
+            ],
+        }
+    )
 
 
 @mcp.tool()
@@ -157,6 +177,7 @@ def code_impact(target: str, root: str = ".") -> str:
 def search_code(query: str, root: str = ".") -> str:
     """Search locally indexed symbol names and docstrings with SQLite FTS."""
     from .graph_index import search_symbols
+
     return to_json(search_symbols(_safe_root(root), query))
 
 
@@ -173,15 +194,26 @@ def pr_summary(root: str = ".", base: str | None = None) -> str:
 
 
 @mcp.tool()
-def database_inspect(engine: str, dsn_env: str = "AGENTFORGE_DSN", explain: str | None = None) -> str:
+def database_inspect(
+    engine: str, dsn_env: str = "AGENTFORGE_DSN", explain: str | None = None
+) -> str:
     """Inspect SQLite/PostgreSQL schema or explain a read query; never accepts a DSN value."""
     return to_json(_inspect_database(engine, dsn_env, explain))
 
 
 @mcp.tool()
-def database_query(engine: str, sql: str, dsn_env: str = "AGENTFORGE_DSN", write: bool = False, approved: bool = False, root: str = ".") -> str:
+def database_query(
+    engine: str,
+    sql: str,
+    dsn_env: str = "AGENTFORGE_DSN",
+    write: bool = False,
+    approved: bool = False,
+    root: str = ".",
+) -> str:
     """Run bounded SELECT/WITH queries; writes need policy allow_database_writes and explicit approval."""
-    return to_json(_query_database(engine, sql, dsn_env, write=write, approved=approved, root=_safe_root(root)))
+    return to_json(
+        _query_database(engine, sql, dsn_env, write=write, approved=approved, root=_safe_root(root))
+    )
 
 
 @mcp.tool()
@@ -198,7 +230,9 @@ def review_writing(path: str, root: str = ".", propose_rewrite: bool = False) ->
 
 
 @mcp.tool()
-def apply_patch(patch_file: str, approved: bool, root: str = ".", security_override: bool = False) -> str:
+def apply_patch(
+    patch_file: str, approved: bool, root: str = ".", security_override: bool = False
+) -> str:
     """Apply a scoped patch after approval; protected paths need policy enablement plus security_override=true."""
     safe = Path(_safe_root(root))
     patch = Path(patch_file)

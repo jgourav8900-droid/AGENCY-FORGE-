@@ -1,8 +1,9 @@
 from pathlib import Path
+
 import pytest
 
-from agentforge.codegraph import build_python_graph, find_callers, build_code_graph
-from agentforge.graph_index import load_graph, search_symbols, impact_analysis
+from agentforge.codegraph import build_code_graph, build_python_graph, find_callers
+from agentforge.graph_index import impact_analysis, load_graph, search_symbols
 from agentforge.tasks import prepare_task
 
 
@@ -23,7 +24,9 @@ def test_graph_index_rejects_database_symlink(tmp_path: Path) -> None:
     assert external.read_bytes() == b"external database sentinel"
 
 
-def test_prepare_task_reuses_file_inventory_for_checks_and_planning(tmp_path: Path, monkeypatch) -> None:
+def test_prepare_task_reuses_file_inventory_for_checks_and_planning(
+    tmp_path: Path, monkeypatch
+) -> None:
     import agentforge.graph_index as graph_index_module
     import agentforge.tasks as tasks_module
 
@@ -53,7 +56,9 @@ def test_graph_maps_symbols_imports_and_static_callers(tmp_path: Path) -> None:
         "from helpers import normalize\n\ndef run(value):\n    return normalize(value)\n",
         encoding="utf-8",
     )
-    (tmp_path / "helpers.py").write_text("def normalize(value):\n    return value.strip()\n", encoding="utf-8")
+    (tmp_path / "helpers.py").write_text(
+        "def normalize(value):\n    return value.strip()\n", encoding="utf-8"
+    )
 
     graph = build_python_graph(tmp_path)
     callers = find_callers(tmp_path, "normalize")
@@ -86,8 +91,13 @@ def test_graph_skips_oversized_source(tmp_path: Path) -> None:
 
 
 def test_incremental_index_search_impact_and_task_packet(tmp_path: Path) -> None:
-    (tmp_path / "a.py").write_text('def normalize(value):\n    """Clean input text."""\n    return value.strip()\n', encoding="utf-8")
-    (tmp_path / "b.py").write_text("from a import normalize\ndef run(x):\n    return normalize(x)\n", encoding="utf-8")
+    (tmp_path / "a.py").write_text(
+        'def normalize(value):\n    """Clean input text."""\n    return value.strip()\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "b.py").write_text(
+        "from a import normalize\ndef run(x):\n    return normalize(x)\n", encoding="utf-8"
+    )
     first = load_graph(tmp_path)
     assert first["index"]["indexed"] == 2
     assert load_graph(tmp_path)["index"]["reused"] == 2
@@ -100,7 +110,9 @@ def test_incremental_index_search_impact_and_task_packet(tmp_path: Path) -> None
 
 
 def test_multilanguage_graph_records_unavailable_optional_parser(tmp_path: Path) -> None:
-    (tmp_path / "main.js").write_text("export function run() { return normalize('x'); }\n", encoding="utf-8")
+    (tmp_path / "main.js").write_text(
+        "export function run() { return normalize('x'); }\n", encoding="utf-8"
+    )
     graph = build_code_graph(tmp_path)
     if graph["unavailable_files"]:
         assert graph["unavailable_files"][0]["file"] == "main.js"
