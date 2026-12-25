@@ -19,6 +19,8 @@ from .core import to_json
 from .core import verification_plan as _verification_plan
 from .dbinspect import inspect_database as _inspect_database
 from .dbinspect import query_database as _query_database
+from .execution import apply_execution as _apply_execution
+from .execution import execute_task as _execute_task
 from .git_tools import diff_impact as _diff_impact
 from .git_tools import pr_summary as _pr_summary
 from .graph_index import impact_analysis as _impact_analysis
@@ -248,6 +250,18 @@ def apply_patch(
 def agent_workflow(goal: str, root: str = ".") -> str:
     """Plan a gated architecture/implementation/QA specialist workflow for the host agent."""
     return to_json(_plan_agent_workflow(goal, _safe_root(root)))
+
+
+@mcp.tool()
+def execute_task(goal: str, allow_context_upload: bool, root: str = ".") -> str:
+    """Run staged LLM specialist calls; requires explicit permission to upload bounded source context."""
+    return to_json(_execute_task(_safe_root(root), goal, allow_context_upload=allow_context_upload))
+
+
+@mcp.tool()
+def apply_execution(run_id: str, approved: bool, root: str = ".") -> str:
+    """Apply a reviewed execution proposal only when the host explicitly passes approved=true."""
+    return to_json(_apply_execution(_safe_root(root), run_id, approved=approved))
 
 
 @mcp.prompt()

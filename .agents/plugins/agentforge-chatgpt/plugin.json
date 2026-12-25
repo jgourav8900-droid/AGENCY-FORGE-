@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "agentforge-chatgpt",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local-first intelligent engineering workflows with code graph, Git impact, searchable memory, 59 categorized skills, and gated patch verification.",
   "author": {
     "name": "Gourav Jain"

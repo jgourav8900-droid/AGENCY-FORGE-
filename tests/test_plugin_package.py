@@ -22,7 +22,7 @@ def test_local_chatgpt_plugin_manifests_are_valid_and_resolve_project() -> None:
 
     assert marketplace["plugins"][0]["source"]["path"] == "./agentforge-chatgpt"
     assert plugin["name"] == "agentforge-chatgpt"
-    assert plugin["version"] == "0.3.0"
+    assert plugin["version"] == "0.4.0"
     assert plugin["version"] == __version__
     interface = plugin["extensions"]["com.openai"]["interface"]
     assert interface["displayName"] == marketplace["plugins"][0]["interface"]["displayName"]

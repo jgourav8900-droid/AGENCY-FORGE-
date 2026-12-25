@@ -19,6 +19,7 @@ from .core import (
     verification_plan,
 )
 from .dbinspect import inspect_database, query_database
+from .execution import apply_execution, execute_task
 from .git_tools import diff_impact, pr_summary
 from .graph_index import impact_analysis, load_graph, search_symbols
 from .history import record
@@ -152,6 +153,26 @@ def main() -> None:
     crew.add_argument("goal")
     crew.add_argument("--root", default=".")
     crew.add_argument("--json", action="store_true", dest="as_json")
+    execute = commands.add_parser(
+        "execute", help="run staged LLM specialist roles and save a reviewed patch proposal"
+    )
+    execute.add_argument("goal")
+    execute.add_argument("--root", default=".")
+    execute.add_argument(
+        "--allow-context-upload",
+        action="store_true",
+        help="explicitly allow sending bounded project source context to the configured LLM provider",
+    )
+    execute.add_argument("--json", action="store_true", dest="as_json")
+    apply_run = commands.add_parser(
+        "apply-run", help="apply a saved execution proposal after specialist review"
+    )
+    apply_run.add_argument("run_id")
+    apply_run.add_argument("--root", default=".")
+    apply_run.add_argument(
+        "--approve", action="store_true", help="approve the proposed source changes"
+    )
+    apply_run.add_argument("--json", action="store_true", dest="as_json")
     diff_cmd = commands.add_parser(
         "diff-impact", help="estimate graph impact for changed Git files"
     )
@@ -440,6 +461,23 @@ def main() -> None:
                 + display
                 + "\nParallel stages can be delegated concurrently by the connected host; AgentForge does not spawn model agents itself."
             )
+        elif args.command == "execute":
+            result = execute_task(
+                args.root,
+                args.goal,
+                allow_context_upload=args.allow_context_upload,
+            )
+            print(
+                to_json(result)
+                if args.as_json
+                else f"Execution proposal: {result['run_id']} ({result['status']})\n"
+                f"Specialist calls: {len(result['role_results'])}\n"
+                f"Patch: {result['patch_file'] or 'none'}\n"
+                "Review the saved run, then apply explicitly with agentforge apply-run <run-id> --approve."
+            )
+        elif args.command == "apply-run":
+            result = apply_execution(args.root, args.run_id, approved=args.approve)
+            print(to_json(result) if args.as_json else f"Apply status: {result['status']}")
         elif args.command == "diff-impact":
             result = diff_impact(args.root, args.base)
             print(

@@ -1,8 +1,8 @@
 # AgentForge
 
-**AgentForge v0.3.0 — Intelligent Engineering Workflows.** Turn a plain-language goal into a project plan, run a repeatable health check, and give an AI assistant a safe set of high-level project tools.
+**AgentForge v0.4.0 — Agent Execution Engine.** Turn a plain-language goal into coordinated specialist model calls, evidence-backed review, and a patch proposal that stays gated until you approve it.
 
-AgentForge is a local-first engineering workbench. It provides project discovery, a static code graph, durable project memory, categorized workflows, verification plans, and approval-gated patch application. The connected AI host supplies model reasoning, delegates role cards when it supports agents, executes approved work, and gathers results; AgentForge provides the evidence, tools, and orchestration contract.
+AgentForge is a local-first engineering workbench. It provides project discovery, a static code graph, durable project memory, categorized workflows, and an opt-in execution engine. Configure an OpenAI-compatible provider, and AgentForge makes staged specialist calls, collects evidence and handoffs, has reviewers challenge the implementation, and saves a unified diff for your review. It never applies that proposal until you explicitly approve it.
 
 ### Quick install
 
@@ -41,6 +41,8 @@ These are single-machine sample measurements, not a cross-platform performance g
 - `agentforge writing <file>` returns heuristic prose suggestions without changing the file.
 - `agentforge apply <patch.diff> --approve` applies a unified diff only when policy allows it, then verifies and rolls back affected files if checks fail.
 - `agentforge plan "..."` writes a reviewable implementation plan without changing source files.
+- `agentforge execute "..." --allow-context-upload` runs staged specialist calls through your configured OpenAI-compatible provider. It saves role handoffs, evidence, reviewer findings, and any proposed diff under `.agentforge/runs/`; it never edits source files.
+- `agentforge apply-run <run-id> --approve` sends a reviewed proposal through policy checks, protected-path enforcement, verification, and rollback.
 - Optional MCP server exposes project review, code graph and impact, skill discovery, verification planning, and combined `prepare_task` context plus a `build_with_agent` prompt.
 
 ## Quick start
@@ -62,6 +64,17 @@ agentforge verify .
 agentforge plan "Add user authentication"
 ```
 
+To configure an OpenAI-compatible provider in PowerShell, set the model name that your provider supports and keep the API key only in your current shell session:
+
+```powershell
+$env:AGENTFORGE_MODEL = "your-provider-model"
+$env:AGENTFORGE_API_KEY = "your-api-key"
+agentforge execute "Add a health endpoint and tests" --allow-context-upload
+agentforge apply-run <run-id> --approve
+```
+
+For a local OpenAI-compatible server, set `$env:AGENTFORGE_BASE_URL` to its `/v1` URL and omit the API key if the server does not require one. The execute command makes no source edits. Inspect `.agentforge/runs/<run-id>/run.json` and `proposal.diff` first. Applying a proposal still uses `.agentforge/policy.toml`; only the explicit approval flag can proceed past the default approval gate.
+
 To install the MCP integration:
 
 ```bash
@@ -69,7 +82,7 @@ python -m pip install -e ".[mcp]"
 agentforge-mcp
 ```
 
-Configure your MCP-compatible client to launch `agentforge-mcp` from the project environment. The server uses stdio. It only reads paths inside its configured project root, which defaults to the launch directory. Set `AGENTFORGE_ROOT` in the server environment to select a different root.
+Configure your MCP-compatible client to launch `agentforge-mcp` from the project environment. The server uses stdio. It only reads paths inside its configured project root, which defaults to the launch directory. Set `AGENTFORGE_ROOT` in the server environment to select a different root. The optional `execute_task` MCP tool requires `allow_context_upload=true`; `apply_execution` separately requires `approved=true` and still enforces local policy.
 
 For clients that use the common `mcpServers` command configuration, add an entry like this. Replace both paths with absolute paths. Use the executable from the environment where you installed AgentForge:
 
@@ -149,7 +162,7 @@ For database access, set `AGENTFORGE_DSN` to a SQLite file path or PostgreSQL DS
 
 The `writing` command detects named formulaic phrases, filler, word choice, and long sentences while skipping code fences and links. `--propose-rewrite` returns a separate low-risk phrase-edit proposal and never changes the source. Context and voice still need a human or connected model review.
 
-`agentforge crew "goal"` (and the MCP `agent_workflow` tool) produce a staged orchestration plan: applicable discovery roles can run in parallel, implementation waits for their handoffs, and QA plus relevant specialist reviews can run together after implementation. `prepare` reuses one project-file inventory for checks and planning and indexes the graph once. The connected host may delegate parallel cards; AgentForge itself does not spawn model agents.
+`agentforge crew "goal"` (and the MCP `agent_workflow` tool) produce a staged orchestration plan. `agentforge execute` now runs the selected specialist roles through an OpenAI-compatible model endpoint: discovery and review calls can run in parallel, implementation receives prior handoffs, and the reviewer checks the proposed diff. This is role orchestration through model calls, not independent long-running agents with their own tools or background sessions. Set `AGENTFORGE_MODEL`, `AGENTFORGE_API_KEY` (or `OPENAI_API_KEY`), and optionally `AGENTFORGE_BASE_URL`. Local OpenAI-compatible services can use a localhost base URL without an API key. Execution requires `--allow-context-upload`; source context is bounded and excludes `.env*`, `.git`, `.agentforge`, `secrets/`, and common private-key files. Check your provider's data handling before opting in.
 
 Hermes also includes a personal agent loop, messaging gateway, scheduled tasks, model/provider routing, terminal backends, and delegated agent execution. Those features require a running model agent and platform-specific services; AgentForge remains a repository workbench, so it provides advisory role handoffs and project workflows for the connected host instead of running an independent assistant or background scheduler.
 
@@ -184,7 +197,7 @@ By default, `.env`, `.env.*`, `.git/**`, `.agentforge/**`, and `secrets/**` are 
 
 Run `python benchmarks/index_graph.py --files 1000` for a synthetic cold/warm index comparison. On the maintainer's Windows 11 machine with Python 3.15.3, one local run indexed 1,000 files in 0.873 seconds cold and reused all 1,000 in 0.154 seconds warm. These are sample measurements from one machine, not a cross-platform guarantee.
 
-`.github/workflows/release.yml` builds distributions and publishes when a `v*` tag is pushed. Before a release, configure the PyPI trusted publisher for the GitHub owner/repository and workflow name `release.yml`, then push a tag matching the package version. The v0.3.0 source and plugin metadata are synchronized; this change does not publish a release.
+`.github/workflows/release.yml` builds distributions and publishes when a `v*` tag is pushed. Configure the PyPI trusted publisher for the GitHub owner/repository and workflow name `release.yml`, then push a tag matching the package version. The v0.4.0 source and plugin metadata are synchronized; this change does not publish a release.
 
 ## The “agentic brain” idea
 
