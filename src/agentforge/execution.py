@@ -8,11 +8,11 @@ import os
 import re
 import urllib.error
 import urllib.request
-from urllib.parse import urlsplit
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from .applyflow import apply_patch
 from .core import project_files
